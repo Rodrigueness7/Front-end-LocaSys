@@ -36,7 +36,7 @@ export default function AppWrapper({ children }) {
             async function fetchEquipmentRental() {
                 try {
                    const data = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipmentRental`, token);
-                   setEquipmentRental(data)
+                   setEquipmentRental(Array.isArray(data) ? data : [])
                 } catch (error) {
                     console.error("Erro ao buscar branches:", error);
                 }
