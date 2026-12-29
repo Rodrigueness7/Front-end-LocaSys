@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation"
 import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import SortItem from "@/utils/sortItem"
+import swapEquipments from "@/utils/swapEquipments"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
@@ -320,10 +321,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     }
 
     const replace = async () => {
-        const idUser = dataEquipment['User']?.idUser ?? null
-        const idSector = dataEquipment['Sector']?.idSector ?? null
-       
-        const findEquipment = dataAllEquipment.find(item => item.codProd == replaceEquipment) === undefined ? null : dataAllEquipment.find(item => item.codProd == replaceEquipment)
+        const findEquipment = dataAllEquipment.find(item => item.codProd == replaceEquipment)
 
         if(findEquipment == null) {
             setResult({error: 'Equipamento não encontrado'})
@@ -335,60 +333,9 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
             setResult({error: 'Não é possível substituir pelo mesmo equipamento'})
             setIsModalOpen(true)
             return;
-        }   
+        }
 
-        
-
-        const data = [{
-            idEquipment: findEquipment.idEquipment,
-            codProd: findEquipment.codProd,
-            equipment: findEquipment.equipment,
-            idTypeEquipment: findEquipment['TypeEquipment'].idTypeEquipment,
-            value: findEquipment.value,
-            idBranch: findEquipment['Branch'].idBranch,
-            idUser: idUser,
-            idSector: idSector,
-            idSupplier: findEquipment['Supplier'].idSupplier,
-            entryDate: findEquipment.entryDate,
-            idSituation: dataEquipment['Situation'].idSituation
-        },
-        {
-            idEquipment: dataEquipment.idEquipment,
-            codProd: dataEquipment.codProd,
-            equipment: dataEquipment.equipment,
-            idTypeEquipment: dataEquipment['TypeEquipment'].idTypeEquipment,
-            value: dataEquipment.value,
-            idBranch: dataEquipment['Branch'].idBranch,
-            idUser: findEquipment['User']?.idUser ?? null,
-            idSector: findEquipment['Sector']?.idSector ?? null,
-            idSupplier: dataEquipment['Supplier'].idSupplier,
-            entryDate: dataEquipment.entryDate,
-            idSituation: findEquipment['Situation'].idSituation
-        }]
-
-        const dataEquipmentHistory = [{
-            idEquipmentHistory: 0,
-            idEquipment: findEquipment.idEquipment, 
-            reason: null,
-            idUser: idUser,
-            idSector: idSector,
-            idBranch: findEquipment['Branch'].idBranch,
-            value: findEquipment.value,
-            entryDate: findEquipment.entryDate,
-            returnDate: findEquipment.returnDate
-        },
-        {   idEquipmentHistory: 0,
-            idEquipment: dataEquipment.idEquipment, 
-            reason: null,
-            idUser: findEquipment['User']?.idUser ?? null,
-            idSector: findEquipment['Sector']?.idSector ?? null,
-            idBranch: dataEquipment['Branch'].idBranch,
-            value: dataEquipment.value,
-            entryDate: dataEquipment.entryDate,
-            returnDate: dataEquipment.returnDate
-        }]
-
-        
+        const { updates, histories } = swapEquipments(dataEquipment, findEquipment)
 
         const showError = (error) => {
             setResult({ error })
@@ -397,13 +344,13 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
 
         // Em sequência, começando pelo equipamento aberto (pode não ter código e ser recusado pela API):
         // se a primeira atualização falhar, a segunda não é feita
-        for (const item of [data[1], data[0]]) {
+        for (const item of updates) {
             let itemResult
             await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateEquipment/${item.idEquipment}`, item, token, (value) => { itemResult = value })
             if (itemResult.error) return showError(itemResult.error)
         }
 
-        for (const item of dataEquipmentHistory) {
+        for (const item of histories) {
             let itemResult
             await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addEquipmentHistory`, item, token, (value) => { itemResult = value })
             if (itemResult.error) return showError(`Equipamentos substituídos, mas o histórico não foi gravado: ${itemResult.error}`)
