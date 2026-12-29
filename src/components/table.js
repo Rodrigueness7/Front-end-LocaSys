@@ -2,10 +2,9 @@
 import Link from "next/link";
 import {useEffect, useState } from "react";
 
-export default function Table({Table, TrThead, Th, Td, headers, data, attributos, id, index, href, classButton, bt, positionTd, permission, filterCheckbox = false, handleSort, sortColumn, sortDirection}) {
+export default function Table({Table, TrThead, Th, Td, headers, data, attributos, id, index, href, classButton, bt, positionTd, permission, filterCheckbox = false, checkedRows = [], onCheck, handleSort, sortColumn, sortDirection}) {
 
     const [currentPage, setCurrentPage] = useState(1)
-    const [checkedRows, setCheckedRows] = useState([]);
     const itemsPerPage = 40;
 
     const startIndex = (currentPage - 1) * itemsPerPage
@@ -25,17 +24,6 @@ export default function Table({Table, TrThead, Th, Td, headers, data, attributos
         }
 
     }
-
-    const handleChecked = (rowId) => {
-        setCheckedRows((prev) => prev.includes(rowId) ? prev.filter((id) => id !== rowId) : [...prev, rowId]
-        );
-
-    };
-
-    useEffect(() => {
-        localStorage.setItem('id', JSON.stringify(checkedRows));
-        window.dispatchEvent(new Event('local-storage-change'));
-    }, [checkedRows]);
 
 
 
@@ -87,7 +75,7 @@ export default function Table({Table, TrThead, Th, Td, headers, data, attributos
                 <tbody>
                     {currentData.map((row) => (
                         <tr key={`${row[id]} - ${row.index}`} className='border-b hover:bg-blue-100 ' >
-                            {filterCheckbox == true ? (<td ><input className="ml-5" type="checkbox" checked={checkedRows.includes(row[id])} onChange={() => handleChecked(row[id])}></input></td>) : null}
+                            {filterCheckbox == true ? (<td ><input className="ml-5" type="checkbox" checked={checkedRows.includes(row[id])} onChange={() => onCheck(row[id])}></input></td>) : null}
                             {attributos.map(item => (
                                 <td key={item} className={Td + ' text-sm'}>{row[item]}</td>
                             ))}

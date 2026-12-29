@@ -3,6 +3,7 @@ import { useState, useMemo } from "react"
 import InputForm from "../../../../components/InputForm"
 import InputSelect from "../../../../components/InputSelect"
 import Modal from "../../../../components/modal"
+import fetchData from "@/utils/fetchData"
 import updateData from "../../../../utils/updateData"
 import inactivateData from "../../../../utils/inactivateData"
 import addData from "../../../../utils/addData"
@@ -214,13 +215,18 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
             idSupplier: idSupplier,
             entryDate: entryDate,
             entryDate: entryDate,
-            idSituation: checked ? idSituationFunctionInative() : idSituation
+            idSituation: checked ? idSituationFunctionInative() : idSituation,
+            updatedAt: dataEquipment.updatedAt
             
         }
 
 
-        await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateEquipment/${idEquipment}`, data, token, setResult)
+        let itemResult
+        await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateEquipment/${idEquipment}`, data, token, (value) => { itemResult = value })
+
+        setResult(itemResult)
         setIsModalOpen(true)
+        if (itemResult.error) return
 
         let existEquipment = dataAllEquipment.find(item => item.codProd == codProd)
         
@@ -244,17 +250,22 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     }
 
     const returnEquipment = async () => {
-        const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
+        const idUser = dataEquipment['User']?.idUser ?? null
         const idSector = dataEquipment['Sector']?.idSector ?? null
-        const idBranch = dataBranch.find(item => item.branch === branch).idBranch
+        const idBranch = dataEquipment['Branch'].idBranch
      
         const data = {
             returnDate: returnDate,
-            idSituation: 5
+            idSituation: 5,
+            updatedAt: dataEquipment.updatedAt
         }
 
-        await inactivateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/returnEquipment/${idEquipment}`, data, token, setResult)
+        let itemResult
+        await inactivateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/returnEquipment/${idEquipment}`, data, token, (value) => { itemResult = value })
+
+        setResult(itemResult)
         setIsModalOpen(true)
+        if (itemResult.error) return
 
 
         let dataEquipmentHistory = {
@@ -276,27 +287,30 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     }
 
     const reactivate = async () => {
-        const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = dataEquipment['Sector']?.idSector ?? null
-        const idBranch = dataBranch.find(item => item.branch === branch).idBranch
+        const idBranch = dataEquipment['Branch'].idBranch
      
 
         const reactivation = {
             returnDate: null,
             entryDate: entryDate,
-            idSituation: 4
+            idSituation: 4,
+            updatedAt: dataEquipment.updatedAt
         }
         
-         await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/reactivateEquipment/${idEquipment}`, reactivation, token, setResult)
-         setIsModalOpen(true)  
+        let itemResult
+        await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/reactivateEquipment/${idEquipment}`, reactivation, token, (value) => { itemResult = value })
+
+        setResult(itemResult)
+        setIsModalOpen(true)
+        if (itemResult.error) return
 
 
         let dataEquipmentHistory = {
             idEquipmentHistory: 0,
             idEquipment: idEquipment,
             reason: 'Equipamento Reativado',
-            idUser: idUser,
-            idSector: idSector,
+            idUser: null,
+            idSector: null,
             idBranch: idBranch,
             value: parseFloat(value.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(/,/g, '.')),
             entryDate: entryDate,
@@ -313,7 +327,8 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
         e.preventDefault()
 
         let data = {
-            deletedAt : new Date().toISOString()
+            deletedAt : new Date().toISOString(),
+            updatedAt: dataEquipment.updatedAt
         }
 
         await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/deleteEquipment/${idEquipment}`, data, token, setResult)
@@ -335,12 +350,21 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
             return;
         }
 
-        const { updates, histories } = swapEquipments(dataEquipment, findEquipment)
-
         const showError = (error) => {
             setResult({ error })
             setIsModalOpen(true)
         }
+
+        // Confere os dois antes de gravar, para não trocar só um deles
+        for (const item of [dataEquipment, findEquipment]) {
+            const current = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findEquipmentId/${item.idEquipment}`, token)
+
+            if (current.updatedAt !== item.updatedAt) {
+                return showError(current.errorMessage ?? `O equipamento ${item.codProd ?? item.equipment} foi alterado depois que você abriu a tela. Recarregue a página e tente de novo`)
+            }
+        }
+
+        const { updates, histories } = swapEquipments(dataEquipment, findEquipment)
 
         // Em sequência, começando pelo equipamento aberto (pode não ter código e ser recusado pela API):
         // se a primeira atualização falhar, a segunda não é feita

@@ -14,6 +14,7 @@ const updateOf = (item, other) => ({
     idSupplier: item['Supplier'].idSupplier,
     entryDate: item.entryDate,
     idSituation: other['Situation']?.idSituation ?? null,
+    updatedAt: item.updatedAt,
     ...placeOf(other)
 })
 

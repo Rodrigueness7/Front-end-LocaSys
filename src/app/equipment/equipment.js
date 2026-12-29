@@ -8,6 +8,7 @@ import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
 import orderData from "@/utils/orderData"
 import updateData from "@/utils/updateData"
+import { enabledChoice, transferData, visibleSelection } from "@/utils/batchTransfer"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -39,7 +40,7 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
     const [listSituation, setListSituation] = useState('')
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [result, setResult] = useState('')
-    const [listIdEquipment, setListIdEquipment] = useState([])
+    const [selectedIds, setSelectedIds] = useState([])
     const [isOpen, setIsOpen] = useState(false)
     const [selectedOptions, setSelectedOptions] = useState([])
     const [sortColumnState, setSortColumnState] = useState('')
@@ -47,6 +48,7 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
     const {sortedData, handleSort, sortColumn, sortDirection} = orderData(dataEquipment, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
     const [totalize, setTotalize] = useState(dataEquipment.length)
     const [enable, setEnable] = useState(false)
+    const markedItems = visibleSelection(selectedIds, dataEquipment)
    
     useEffect(() => {
         let data = localStorage.getItem('permission')
@@ -59,22 +61,9 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
 
     }, [router])
 
-    useEffect(() => {
-        const updateValue = () => {
-            const stored = localStorage.getItem('id');
-            setListIdEquipment(stored ? JSON.parse(stored) : []);
-        };
-
-        updateValue();
-
-        window.addEventListener('storage', updateValue);
-        window.addEventListener('local-storage-change', updateValue);
-
-        return () => {
-            window.removeEventListener('storage', updateValue);
-            window.removeEventListener('local-storage-change', updateValue);
-        };
-    }, []);
+    const handleCheckRow = (rowId) => {
+        setSelectedIds((prev) => prev.includes(rowId) ? prev.filter((id) => id !== rowId) : [...prev, rowId])
+    }
     
 
     const handleCheckboxChange = (e) => {
@@ -246,8 +235,11 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
 
     const searchEquipment = (e) => {
         e.preventDefault()
-        setDataEquipment(filter())
-        setTotalize(filter().length)
+        const rows = filter()
+        setDataEquipment(rows)
+        setTotalize(rows.length)
+        // Desmarca o que saiu da lista, para não voltar marcado sem a pessoa perceber
+        setSelectedIds(prev => visibleSelection(prev, rows).map(row => row.id))
         setIsOpen(false)
     }
 
@@ -306,7 +298,7 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
     const transfer = async (e) => {
         e.preventDefault()
 
-        if (listIdEquipment.length === 0) {
+        if (markedItems.length === 0) {
             return alert('Não há item para transferir');
         }
 
@@ -323,7 +315,14 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
         const selectedType = listType ? dataType.find(item => item.typeEquipment === listType).idTypeEquipment : null
         const selectedSituation = listSituation ? dataSituation.find(item => item.situation === listSituation).idSituation : null
 
-        // Cada equipamento calcula os próprios valores: o que não foi escolhido na tela mantém o dado atual dele
+        const choice = enabledChoice({
+            idBranch: selectedBranch,
+            idUser: selectedUser,
+            idSector: selectedSector,
+            idTypeEquipment: selectedType,
+            idSituation: selectedSituation
+        }, changedisabled())
+
         const transferItem = async (id) => {
             const current = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findEquipmentId/${id}`, token)
 
@@ -331,24 +330,14 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                 return { error: current.errorMessage || current.message }
             }
 
-            const idSituation = listUser && listSector ? 1 : selectedSituation ?? current['Situation']?.idSituation ?? null
-            const isReserve = idSituation === 4
-
-            const data = {
-                idBranch: selectedBranch ?? current['Branch'].idBranch,
-                idUser: isReserve ? null : selectedUser ?? current['User']?.idUser ?? null,
-                idSector: isReserve ? null : selectedSector ?? current['Sector']?.idSector ?? null,
-                idTypeEquipment: selectedType ?? current['TypeEquipment'].idTypeEquipment,
-                idSituation: idSituation
-            }
-
+            const data = transferData(current, choice)
             let itemResult
             await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/transferEquipment/${id}`, data, token, (value) => { itemResult = value })
             return itemResult
         }
 
         // Só mostra o resultado depois que todos terminam, pois fechar a mensagem recarrega a página
-        const results = await Promise.all(listIdEquipment.map(id => transferItem(id).catch(error => ({ error: error.message }))))
+        const results = await Promise.all(markedItems.map(({ id }) => transferItem(id).catch(error => ({ error: error.message }))))
         const failures = results.filter(item => item.error)
 
         setResult(failures.length > 0
@@ -382,7 +371,8 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                 <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={handleShow}>Atualizar Equipamento</button>
                 {show == true ? (<FormModal setShow={setShow}>{
                     <div>
-                        <p>{listIdEquipment.length === 0 ? 'Não há item marcado' : `Items marcados: ${listIdEquipment.length}`}</p>
+                        <p>{markedItems.length === 0 ? 'Não há item marcado' : `Itens que serão alterados: ${markedItems.length}`}</p>
+                        <p className="mt-2 max-h-24 overflow-y-auto font-semibold">{markedItems.map(item => item['Código'] || `${item['Equipamento']} (sem código)`).join(', ')}</p>
                         <div className="mt-5">
                             <input  type="checkbox" checked={enable} onChange={handleEneble}></input>
                             <label>Habilitar Tipo e Situação</label>
@@ -436,7 +426,7 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                 </div>
             </form>
             <div className='ml-8 flex-1 h-[67%] overflow-x-auto'>
-                <Table filterCheckbox={true} Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-3 px-4 text-left '} TrTbody={'border-b'} Td={'py-2 px-4 h-10 text-black text-nowrap'} headers={attribute} data={sortedData} attributos={attribute} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./equipment/updateEquipment'} bt={'...'} permission={permission.find(number => number == '3')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
+                <Table filterCheckbox={true} checkedRows={selectedIds} onCheck={handleCheckRow} Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-3 px-4 text-left '} TrTbody={'border-b'} Td={'py-2 px-4 h-10 text-black text-nowrap'} headers={attribute} data={sortedData} attributos={attribute} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./equipment/updateEquipment'} bt={'...'} permission={permission.find(number => number == '3')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
             </div>
             <div className="ml-8 mt-3">{`Total de Equipamentos: ${totalize}`}</div>
         </div>
