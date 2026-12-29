@@ -4,7 +4,7 @@ import Report from "./report";
 import { jwtDecode } from "jwt-decode";
 import { redirect } from "next/navigation";
 
-export default async function PageReport() {
+export default async function PageReport({ searchParams }) {
 
     const cookieStore = cookies()
     const token = (await cookieStore).get('token')?.value
@@ -25,8 +25,11 @@ export default async function PageReport() {
     const dataBranch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
 
 
+    // O painel do início abre direto o relatório que tem algo para conferir
+    const { filial, relatorio } = await searchParams
+
     return(
-        <Report equipmentHistory={dataEquipmentHistory} equipmentRental={dataEquipmentRental} branch={dataBranch} token={token}></Report>
+        <Report key={`${filial} ${relatorio}`} initialBranch={filial} initialReport={relatorio} equipmentHistory={dataEquipmentHistory} equipmentRental={dataEquipmentRental} branch={dataBranch} token={token}></Report>
            
     )
 

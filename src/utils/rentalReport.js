@@ -63,8 +63,8 @@ export const expectedValue = (local, finishPeriod) =>
 
 const toRow = (id, rental, local, expected = '') => ({
     id,
-    codProd: rental?.codProd ?? local['Equipment'].codProd,
-    equipment: rental?.description ?? local['Equipment'].equipment,
+    codProd: rental?.codProd ?? local?.['Equipment'].codProd,
+    equipment: rental?.description ?? local?.['Equipment'].equipment ?? '',
     charged: rental?.value ?? '',
     value: local?.value ?? '',
     expected,

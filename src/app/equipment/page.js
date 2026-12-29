@@ -5,7 +5,7 @@ import Equipment from './equipment'
 import { jwtDecode } from 'jwt-decode'
 
 
-export default async function PageEquipment() {
+export default async function PageEquipment({ searchParams }) {
 
     const cookieStore = cookies()
     const token = (await cookieStore).get('token')?.value
@@ -56,7 +56,11 @@ export default async function PageEquipment() {
     
    
     
+    // O painel do início abre a lista já filtrada
+    const { filial = '', situacao = '', semCodigo } = await searchParams
+    const initialFilter = { branch: filial, situation: situacao, withoutCode: semCodigo !== undefined }
+
     return (
-        <Equipment tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
+        <Equipment key={JSON.stringify(initialFilter)} initialFilter={initialFilter} tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
     )
 }

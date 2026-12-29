@@ -29,7 +29,7 @@ function Content({ column, row }) {
     )
 }
 
-// columns: nome do campo ou { key, label, sub, subLabel, isMoney, isStrong, badge, render, empty }.
+// columns: nome do campo ou { key, label, sub, subLabel, isMoney, isNumber, isStrong, badge, render, empty }.
 //   sub é um segundo campo, mostrado em letra menor embaixo do principal
 // sort: só para a tela que também precisa dos dados ordenados (resultado de orderData). Sem ele, a tabela ordena sozinha
 // href: endereço da edição. Sem ele, não há o botão Editar
@@ -65,25 +65,25 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
         <>
             <div ref={scrollArea} className="flex-auto min-h-0 overflow-auto">
                 <table className="w-full text-slate-700">
-                    <thead className="sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_#cbd5e1]">
+                    <thead className="sticky top-0 z-10 bg-tint-head shadow-[inset_0_-1px_0_#cbd5e1]">
                         <tr>
                             {onCheck && (<th scope="col" aria-label="Marcar" className="pl-4 w-10"></th>)}
-                            {visible.map(({ key, label = key, isMoney }) => (
-                                <th key={key} scope="col" aria-sort={sortColumn === key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-4 py-3.5 text-[13px] font-semibold whitespace-nowrap text-slate-600 ${isMoney ? 'text-right' : 'text-left'}`}>
+                            {visible.map(({ key, label = key, isMoney, isNumber }) => (
+                                <th key={key} scope="col" aria-sort={sortColumn === key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-4 py-3.5 text-[13px] font-semibold whitespace-nowrap text-tint-text ${isMoney || isNumber ? 'text-right' : 'text-left'}`}>
                                     <button type="button" title={`Ordenar por ${label}`} onClick={() => handleSort(key)} className="font-semibold hover:text-slate-900">
                                         {label}{sortColumn === key ? (sortDirection === 'asc' ? ' ▲' : ' ▼') : ''}
                                     </button>
                                 </th>
                             ))}
-                            {href && (<th scope="col" className="px-4 py-3.5 text-[13px] font-semibold text-right text-slate-600">Ações</th>)}
+                            {href && (<th scope="col" className="px-4 py-3.5 text-[13px] font-semibold text-right text-tint-text">Ações</th>)}
                         </tr>
                     </thead>
                     <tbody>
                         {rows.map(row => (
                             <tr key={row[id]} className="h-14 border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                                {onCheck && (<td className="pl-4"><input type="checkbox" aria-label="Marcar" className="block w-[18px] h-[18px]" checked={checkedRows.includes(row[id])} onChange={() => onCheck(row[id])}></input></td>)}
+                                {onCheck && (<td className="pl-4"><input type="checkbox" aria-label="Marcar" className="block w-[18px] h-[18px] accent-indigo-600" checked={checkedRows.includes(row[id])} onChange={() => onCheck(row[id])}></input></td>)}
                                 {visible.map(column => (
-                                    <td key={column.key} className={`${cell} ${column.isMoney ? 'text-right tabular-nums' : ''} ${column.isStrong ? 'font-semibold text-slate-900' : ''}`}><Content column={column} row={row}></Content></td>
+                                    <td key={column.key} className={`${cell} ${column.isMoney || column.isNumber ? 'text-right tabular-nums' : ''} ${column.isStrong ? 'font-semibold text-slate-900' : ''}`}><Content column={column} row={row}></Content></td>
                                 ))}
                                 {href && (<td className={`${cell} text-right`}><Link href={editUrl(row)} className="inline-flex items-center h-9 px-3.5 bg-white border border-slate-300 rounded-md text-sm font-semibold hover:bg-slate-100">Editar</Link></td>)}
                             </tr>
