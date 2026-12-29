@@ -17,8 +17,16 @@ export default async function PageProfile() {
     let permissionUser = jwtDecode(token).permission
     const number = permissionUser.find(number => number == 15)
 
+    if(number == undefined) {
+        redirect('/')
+    }
+
    
     const dataProfile = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllProfile`, token)
+
+    if(dataProfile.message) {
+       redirect('/login')
+    }
 
     const formattedDataProfile = dataProfile.map(item => {
         return {
@@ -26,14 +34,6 @@ export default async function PageProfile() {
             ['Perfil'] : item.profile
         }
     })
-    
-    if(dataProfile.message) {
-       redirect('/login')
-    }
-
-    if(number == undefined) {
-        redirect('/')
-    }
 
     return (
       <Profile tableProfile={formattedDataProfile}></Profile>

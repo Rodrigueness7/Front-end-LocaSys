@@ -25,7 +25,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     const [codProd, setCodProd] = useState(dataEquipment.codProd == null ? '' : dataEquipment.codProd)
     const [equipment, setEquipment] = useState(dataEquipment.equipment)
     const [type, setType] = useState(dataEquipment['TypeEquipment'].typeEquipment)
-    const [value, setValue] = useState(dataEquipment.value.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}))
+    const [value, setValue] = useState((dataEquipment.value ?? '').toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}))
     const [branch, setBranch] = useState(dataEquipment['Branch'].branch)
     const [username, setUsername] = useState(dataEquipment['User'] == null ? '' : dataEquipment['User'].username)
     const [sector, setSector] = useState(dataEquipment['Sector'] == null ? '' : dataEquipment['Sector'].sector)
