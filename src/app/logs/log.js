@@ -5,6 +5,7 @@ import { Card, FilterInput, ListPage } from "@/components/listPage"
 import Popover from "@/components/popover"
 import Table from "@/components/table"
 import useFilters from "@/components/useFilters"
+import logCode from "@/utils/logCode"
 import { useMemo, useState } from "react"
 
 const columns = [{ key: 'Usuário', isStrong: true }, 'Ação', 'Descrição', 'Data']
@@ -21,23 +22,36 @@ const periodLabel = (init, end) => {
 
 export default function Logs({ data }) {
     const filters = useFilters(data, { searchFields, menuFields })
+    const [codProd, setCodProd] = useState('')
     const [initDate, setInitDate] = useState('')
     const [endDate, setEndDate] = useState('')
     const period = periodLabel(initDate, endDate)
 
     const rows = useMemo(() => filters.rows.filter(item =>
+        (!codProd || logCode(item['Descrição']) === codProd) &&
         (!initDate || toIso(item['Data']) >= initDate) && (!endDate || toIso(item['Data']) <= endDate)
-    ), [filters.rows, initDate, endDate])
+    ), [filters.rows, codProd, initDate, endDate])
 
     const clearPeriod = () => {
         setInitDate('')
         setEndDate('')
     }
 
+    const extraChips = [
+        ...(codProd ? [{ label: `Código ${codProd}`, onRemove: () => setCodProd('') }] : []),
+        ...(period ? [{ label: period, onRemove: clearPeriod }] : [])
+    ]
+
+    const clearAll = () => {
+        setCodProd('')
+        clearPeriod()
+    }
+
     return (
         <ListPage title="Log">
             <Card>
-                <FilterBar filters={filters} placeholder="Buscar na descrição, como um código" total={rows.length} extraChips={period ? [{ label: period, onRemove: clearPeriod }] : []} onClear={clearPeriod}>
+                <FilterBar filters={filters} placeholder="Buscar na descrição" total={rows.length} extraChips={extraChips} onClear={clearAll}>
+                    <input type="text" inputMode="numeric" name="codProd" autoComplete="off" maxLength={10} aria-label="Código do equipamento" placeholder="Código do equipamento" value={codProd} onChange={(e) => setCodProd(e.target.value.replace(/\D/g, ''))} className={`order-first w-56 h-11 px-3.5 bg-white border rounded-[10px] text-[15px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${codProd ? 'border-indigo-600' : 'border-slate-300'}`}></input>
                     <Popover label={period || 'Período'} icon="calendar" isActive={period !== ''}>
                         <div className="p-4 flex flex-col gap-3">
                             <FilterInput label={'Data inicial'} type={'date'} width={'w-full'} name={'initDate'} value={initDate} onchange={(e) => setInitDate(e.target.value)}></FilterInput>
