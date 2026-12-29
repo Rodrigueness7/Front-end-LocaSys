@@ -1,12 +1,13 @@
 'use client'
 
-import InputForm from "@/components/InputForm"
-import InputSelect from "@/components/InputSelect"
+import { Card, FilterInput, FilterSelect, Filters, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
 import Table from "@/components/table"
-import orderData from "@/utils/orderData"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
+
+// O id aparece porque há um filtro por ele
+const columns = [{ key: 'id', label: 'Id' }, { key: 'Setor', isStrong: true }, 'Filial']
 
 export default function Sector({ tableSector }) {
 
@@ -16,10 +17,6 @@ export default function Sector({ tableSector }) {
     const [sector, setSector] = useState('')
     const [branch, setBranch] = useState('')
     const [permission, setPermission] = useState([])
-    const [sortColumnState, setSortColumnState] = useState('')
-    const [sortDirectionState, setSortDirectionState] = useState('asc')
-    const {sortedData, handleSort, sortColumn, sortDirection}  = orderData(dataSector, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
-    const [totalize, setTotalize] = useState(dataSector.length)
     
         useEffect(() => {
             let data = localStorage.getItem('permission')
@@ -84,34 +81,23 @@ export default function Sector({ tableSector }) {
     const searchSector = (e) => {
         e.preventDefault()
         setDataSector(filter())
-        setTotalize(filter().length)
     }
 
     const generation = async () => {
-        sessionStorage.setItem('dataSector', JSON.stringify(data))
+        sessionStorage.setItem('dataSector', JSON.stringify(dataSector))
        window.open(`/sector/report`, '_blank') 
  }
 
     return (
-        <div className='bg-gray-100 py-8 overflow-x-auto h-screen w-full'>
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 xl:w-1/2">
-                {permission.find(number => number == '20') && (
-                    <Link href={'../sector/registerSector'}><button className='p-2 bg-indigo-500 rounded-lg text-white'>Novo Setor </button></Link>
-                )}
-                <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-            </div>
-            <form className=" ml-8 flex relative" onSubmit={searchSector}>
-                <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-24 px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={"Id"} name={"idSector"} type={'text'} value={id} onchange={changeId}></InputForm>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Setor'} name={'sector'} datas={optionsSector} value={sector} onchange={changeSector} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Filial'} name={'branch'} datas={optionsBranch} value={branch} onchange={changeBranch} required={false}></InputSelect>
-                <div className="flex items-center ml-2 mt-2">
-                    <button className='p-3 bg-indigo-500 rounded-lg text-white' type="submit">Buscar</button>
-                </div>
-            </form>
-            <div className='ml-8 flex-1 h-[65%] overflow-x-auto w-1/3'>
-                <Table Table={'table-auto bg-white shadow-md rounded-lg w-full '} TrThead={'bg-gray-800 text-white'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black'} headers={['id', 'Setor', 'Filial']} data={sortedData} attributos={['id', 'Setor', 'Filial']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./sector/updateSector'} bt={'...'} permission={permission.find(number => number == '21')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
-            </div>
-            <div className="ml-8">{`Total de Setor: ${totalize}`}</div>
-        </div>
+        <ListPage title="Setores" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>{permission.find(number => number == '20') && (<Link href={'../sector/registerSector'} className={primaryButton}>Novo Setor</Link>)}</>}>
+            <Card>
+                <Filters onSubmit={searchSector}>
+                    <FilterInput label={'Id'} name={'idSector'} value={id} onchange={changeId} width={'w-24'}></FilterInput>
+                    <FilterSelect label={'Setor'} name={'sector'} datas={optionsSector} value={sector} onchange={changeSector}></FilterSelect>
+                    <FilterSelect label={'Filial'} name={'branch'} datas={optionsBranch} value={branch} onchange={changeBranch}></FilterSelect>
+                </Filters>
+                <Table columns={columns} data={dataSector} href={permission.find(number => number == '21') && './sector/updateSector'}></Table>
+            </Card>
+        </ListPage>
     )
 }

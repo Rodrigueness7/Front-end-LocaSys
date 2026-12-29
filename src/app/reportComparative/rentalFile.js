@@ -3,6 +3,7 @@
 import FormModal from "@/components/formModal"
 import InputForm from "@/components/InputForm"
 import InputSelect from "@/components/InputSelect"
+import { secondaryButton } from "@/components/listPage"
 import MessageModal from "@/components/messageModal"
 import addData from "@/utils/addData"
 import { lastPeriodByBranch, nextPeriod, periodLabel } from "@/utils/importedPeriods"
@@ -88,6 +89,7 @@ export default function RentalFile({ token, branch, periods, onChange }) {
             setForm({ cell1: data.cell1, cell2: data.cell2, ...period })
             setNotice([
                 `${data.total} equipamentos encontrados.`,
+                data.ignored > 0 && `Há outra tabela abaixo com ${data.ignored} linhas, que não entram na importação.`,
                 !found && 'A filial não foi identificada: confira.',
                 !data.finishPeriod && (period.finishPeriod ? 'O período foi sugerido pela última importação: confira.' : 'Informe o período.')
             ].filter(Boolean).join(' '))
@@ -159,8 +161,8 @@ export default function RentalFile({ token, branch, periods, onChange }) {
 
     return (
         <>
-            <button type="button" onClick={() => setOpen('import')} className="p-2 bg-indigo-500 rounded-lg text-white">Importar planilha</button>
-            <button type="button" onClick={() => setOpen('delete')} className="p-2 bg-white border border-red-600 rounded-lg text-red-700">Excluir planilha</button>
+            <button type="button" onClick={() => setOpen('import')} className={secondaryButton}>Importar planilha</button>
+            <button type="button" onClick={() => setOpen('delete')} className={secondaryButton}><span className="text-red-700">Excluir planilha</span></button>
 
             {open === 'import' && (
                 <FormModal setShow={() => setOpen(null)}>

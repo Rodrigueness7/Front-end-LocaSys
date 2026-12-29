@@ -1,14 +1,21 @@
 'use client'
 
-import InputSelect from "@/components/InputSelect"
+import { Card, FilterSelect, Filters, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
 import Table from "@/components/table"
-import orderData from "@/utils/orderData"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 
-export default function Users({ tableUsers, attribute }) {
+const columns = [
+    { key: 'Nome', sub: 'Email', isStrong: true, render: row => `${row['Nome']} ${row['Sobrenome']}` },
+    { key: 'Usuario', label: 'Usuário' },
+    'CPF',
+    'Setor',
+    'Perfil'
+]
+
+export default function Users({ tableUsers }) {
 
 
     const router = useRouter()
@@ -18,10 +25,6 @@ export default function Users({ tableUsers, attribute }) {
     const [sector, setSector] = useState('')
     const [profile, setProfile] = useState('')
     const [permission, setPermission] = useState([])
-    const [sortColumnState, setSortColumnState] = useState('')
-    const [sortDirectionState, setSortDirectionState] = useState('asc')
-    const {sortedData, handleSort, sortColumn, sortDirection} = orderData(dataUsers, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
-    const [totalize, setTotalize] = useState(dataUsers.length)
     
 
     
@@ -125,7 +128,6 @@ export default function Users({ tableUsers, attribute }) {
     const searchUser = (e) => {
         e.preventDefault()
         setDataUsers(filter())
-        setTotalize(filter().length)
 
     }
 
@@ -136,27 +138,16 @@ export default function Users({ tableUsers, attribute }) {
 
 
     return (
-        <div className='bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full'>
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 xl:w-1/2">
-                {permission.find(number => number == '11') && (
-                    <Link href={'../users/registerUser'}><button className='p-2 bg-indigo-500 rounded-lg text-white w-full '>Novo Usuário</button></Link>
-                )}
-                <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-            </div>
-            <form className=" ml-8 flex relative" onSubmit={searchUser}>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-32 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Nome'} name={'firstName'} datas={optionsFirstName} value={firstName} onchange={changeFirstName} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Usuario'} name={'username'} datas={optionsUsername} value={username} onchange={changeUsername} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Setor'} name={'sector'} datas={optionsSector} value={sector} onchange={changeSector} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Perfil'} name={'profile'} datas={optionsProfile} value={profile} onchange={changeProfile} required={false}></InputSelect>
-                <div className="flex items-center ml-2 mt-2">
-                    <button className='p-3 bg-indigo-500 rounded-lg text-white' type="submit">Buscar</button>
-                </div>
-            </form>
-            <div className='ml-8 flex-1 h-[65%] overflow-x-auto'>
-                <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white sticky top-0 z-10 text-nowrap'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={attribute.slice(1, attribute.length)} data={sortedData} attributos={attribute.slice(1, attribute.length)} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./users/updateUser'} index={true} bt={'...'} permission={permission.find(number => number == '12')} sortColumn={sortColumn} handleSort={handleSort} sortDirection={sortDirection}></Table>
-            </div>
-            <div className="ml-8 mt-3">{`Total de Usuários: ${totalize}`}</div>
-        </div>
-
+        <ListPage title="Usuários" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>{permission.find(number => number == '11') && (<Link href={'../users/registerUser'} className={primaryButton}>Novo Usuário</Link>)}</>}>
+            <Card>
+                <Filters onSubmit={searchUser}>
+                    <FilterSelect label={'Nome'} name={'firstName'} datas={optionsFirstName} value={firstName} onchange={changeFirstName}></FilterSelect>
+                    <FilterSelect label={'Usuário'} name={'username'} datas={optionsUsername} value={username} onchange={changeUsername}></FilterSelect>
+                    <FilterSelect label={'Setor'} name={'sector'} datas={optionsSector} value={sector} onchange={changeSector}></FilterSelect>
+                    <FilterSelect label={'Perfil'} name={'profile'} datas={optionsProfile} value={profile} onchange={changeProfile}></FilterSelect>
+                </Filters>
+                <Table columns={columns} data={dataUsers} index={true} href={permission.find(number => number == '12') && './users/updateUser'}></Table>
+            </Card>
+        </ListPage>
     )
 }

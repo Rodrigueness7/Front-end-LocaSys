@@ -1,16 +1,13 @@
 'use client'
-import InputForm from "@/components/InputForm";
-import InputSelect from "@/components/InputSelect";
+import { Card, FilterInput, FilterSelect, Filters, ListPage } from "@/components/listPage"
 import Table from "@/components/table";
-import orderData from "@/utils/orderData";
 import { useState, useCallback, useMemo } from "react";
+
+const columns = [{ key: 'Usuário', isStrong: true }, 'Ação', 'Descrição', 'Data']
 
 export default function Logs(data) {
 
-    const [sortColumnState, setSortColumnState] = useState('')
-    const [sortDirectionState, setSortDirectionState] = useState('asc')
     const [dataState, setDataState] = useState(data.data)
-    const {sortedData, handleSort, sortColumn, sortDirection} = orderData(dataState, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
     const [user, setUser] = useState('')
     const [action, setAction] = useState('')
     const [initDate, setInitDate] = useState('')
@@ -78,27 +75,26 @@ export default function Logs(data) {
     });
 
     const searchLog = (e) => {
+        e.preventDefault()
         if(initDate > endDate) {
             alert('Data inicial não pode ser maior que data final.')
             return
         }
-        e.preventDefault()
         setDataState(filterLog())
     }
     
    
-       return (
-        <div className="bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full">
-            <form onSubmit={searchLog} className="flex items-center mb-4 ml-8">
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 min-w-[160px] max-w-[200px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Usuário'} name={'user'} datas={optionsUser} value={user} onchange={handleUser} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-45 min-w-[160px] max-w-[250px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Ação'} name={'action'} datas={optionsAction} value={action} onchange={handleAction} required={false}></InputSelect>
-                <InputForm classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data Inicial'} type={'date'} name={'initDate'} value={initDate} onchange={handleInitDate} required={endDate !== '' ? true : false}></InputForm>
-                <InputForm classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data Final'} type={'date'} name={'endDate'} value={endDate} onchange={handleEndDate} required={initDate !== '' ? true : false}></InputForm>
-                <button type="submit" className="px-4 py-3 bg-indigo-500 rounded-lg text-white mt-2">Pesquisar</button>
-            </form>
-            <div className="ml-8 flex-1 h-[80%] overflow-x-auto w-3/5">
-                <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Usuário', 'Ação', 'Descrição', 'Data']} data={sortedData} attributos={['Usuário', 'Ação', 'Descrição', 'Data']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'#'} bt={'...'} sortColumn={sortColumn} sortDirection={sortDirection} handleSort={handleSort}></Table>
-            </div>
-        </div>
+    return (
+        <ListPage title="Log">
+            <Card>
+                <Filters onSubmit={searchLog}>
+                    <FilterSelect label={'Usuário'} name={'user'} datas={optionsUser} value={user} onchange={handleUser}></FilterSelect>
+                    <FilterSelect label={'Ação'} name={'action'} datas={optionsAction} value={action} onchange={handleAction}></FilterSelect>
+                    <FilterInput label={'Data Inicial'} type={'date'} name={'initDate'} value={initDate} onchange={handleInitDate} required={endDate !== ''}></FilterInput>
+                    <FilterInput label={'Data Final'} type={'date'} name={'endDate'} value={endDate} onchange={handleEndDate} required={initDate !== ''}></FilterInput>
+                </Filters>
+                <Table columns={columns} data={dataState}></Table>
+            </Card>
+        </ListPage>
     )
 }

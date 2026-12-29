@@ -77,6 +77,9 @@ const toRow = (id, rental, local, expected = '') => ({
     sector: local?.['Sector']?.sector ?? ''
 })
 
+// Cobrado a R$ 0,00 e fora do sistema: não custa nada, então vai para o fim da lista
+const isFree = (row) => Number(row.charged) === 0 && row.expected === ''
+
 // Compara a planilha da locadora com o que estava no sistema no mesmo período e na mesma filial (ou matriz)
 export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, finishPeriod, isSelectedPlace }) => {
     const rentals = rentalOfPeriod(equipmentRental, { initPeriod, finishPeriod, isSelectedPlace })
@@ -106,9 +109,9 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
 
     return {
         hasRental: rentals.length > 0,
-        // Os que não têm dados no sistema aparecem primeiro
+        // Primeiro os que não têm dados no sistema, e por último os que não custam nada
         comparative: rentals.map(item => rentalRow(item, compared(item)))
-            .sort((a, b) => (a.value !== '') - (b.value !== '')),
+            .sort((a, b) => isFree(a) - isFree(b) || (a.value !== '') - (b.value !== '')),
         equalValue: comparable.filter(sameValue).map(comparableRow),
         divergentValue: comparable.filter(item => !sameValue(item)).map(comparableRow),
         // Quem não tem nenhum dia a cobrar (entrou no último dia, por exemplo) pode mesmo não vir na planilha
@@ -117,5 +120,6 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
         // Se o equipamento existe em outra filial, mostra onde ele está
         divergentRental: rentals.filter(item => !localByCode.has(Number(item.codProd)))
             .map(item => rentalRow(item, anywhere.get(Number(item.codProd))))
+            .sort((a, b) => isFree(a) - isFree(b))
     }
 }

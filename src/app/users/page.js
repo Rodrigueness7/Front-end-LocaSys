@@ -54,11 +54,10 @@ export default async function PageUsers() {
 
 
   
-    let attribute = Object.keys(data[0])
 
 
 
     return (
-        <Users tableUsers={data} attribute={attribute} ></Users>
+        <Users tableUsers={data}></Users>
     )
 }

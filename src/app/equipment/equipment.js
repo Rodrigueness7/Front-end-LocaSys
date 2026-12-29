@@ -1,12 +1,11 @@
 'use client'
 
 import FormModal from "@/components/formModal"
-import InputForm from "@/components/InputForm"
 import InputSelect from "@/components/InputSelect"
 import MessageModal from "@/components/messageModal"
+import { Card, FilterInput, FilterSelect, Filters, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
 import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
-import orderData from "@/utils/orderData"
 import updateData from "@/utils/updateData"
 import { enabledChoice, equipmentLabel, selectedRows, transferData } from "@/utils/batchTransfer"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
@@ -15,7 +14,23 @@ import { useRouter } from "next/navigation"
 import {useCallback, useEffect, useMemo, useState } from "react"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
-export default function Equipment({ tableEquipment, attribute, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation }) {
+const situationColors = {
+    Ativo: 'bg-green-100 text-green-800',
+    Reserva: 'bg-indigo-100 text-indigo-800',
+    Pendente: 'bg-amber-100 text-amber-800'
+}
+const columns = [
+    { key: 'Código', isStrong: true, empty: 'Sem código' },
+    { key: 'Equipamento', sub: 'Tipo' },
+    { key: 'Usuario', label: 'Usuário', sub: 'Setor', empty: 'Sem usuário' },
+    'Filial',
+    'Fornecedor',
+    { key: 'Data Entrada', label: 'Entrada', sub: 'Data Retorno', subLabel: 'Retorno: ' },
+    { key: 'Situação', badge: situationColors },
+    { key: 'Valor', isMoney: true }
+]
+
+export default function Equipment({ tableEquipment, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation }) {
 
 
    
@@ -43,10 +58,6 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
     const [selectedIds, setSelectedIds] = useState([])
     const [isOpen, setIsOpen] = useState(false)
     const [selectedOptions, setSelectedOptions] = useState([])
-    const [sortColumnState, setSortColumnState] = useState('')
-    const [sortDirectionState, setSortDirectionState] = useState('asc')
-    const {sortedData, handleSort, sortColumn, sortDirection} = orderData(dataEquipment, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
-    const [totalize, setTotalize] = useState(dataEquipment.length)
     const [enable, setEnable] = useState(false)
     const markedItems = selectedRows(selectedIds, tableEquipment)
     const hiddenItems = markedItems.filter(item => !dataEquipment.includes(item))
@@ -238,7 +249,6 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
         e.preventDefault()
         const rows = filter()
         setDataEquipment(rows)
-        setTotalize(rows.length)
         setIsOpen(false)
     }
 
@@ -361,13 +371,9 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
 
 
     return (
-        <div className='bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full'>
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 xl:w-1/2">
-                {permission.find(number => number == '2') && (
-                    <Link href={'../equipment/registerEquipment'}><button className='p-2 bg-indigo-500 rounded-lg text-white'>Novo Equipamento</button></Link>
-                )}
-                <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-                <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={handleShow}>Atualizar Equipamento</button>
+        <ListPage title="Equipamentos" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>
+            <button type="button" className={secondaryButton} onClick={handleShow}>Atualizar Equipamento</button>
+            {permission.find(number => number == '2') && (<Link href={'../equipment/registerEquipment'} className={primaryButton}>Novo Equipamento</Link>)}</>}>
                 {show == true ? (<FormModal setShow={setShow}>{
                     <div>
                         <p>{markedItems.length === 0 ? 'Não há item marcado' : `Itens que serão alterados: ${markedItems.length}`}</p>
@@ -394,50 +400,45 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                         </div>
                     </div>
                 }</FormModal>) : null}
-            </div>
-            <form className=" ml-8 flex relative" onSubmit={searchEquipment}>
-                <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-32 px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Código'} type={'text'} name={'codProd'} value={codProd} onchange={changeCodProd} maxLength={'10'}></InputForm>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 min-w-[160px] max-w-[200px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Equipamento'} name={'equipment'} datas={optionsEquipment} value={equipment} onchange={changeEquipment} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-45 min-w-[160px] max-w-[250px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Tipo'} name={'type'} datas={optionsType} value={type} onchange={changeType} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 min-w-[160px] max-w-[200px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Filial'} name={'branch'} datas={optionsBranch} value={branch} onchange={changeBranch} required={false}></InputSelect>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-40 min-w-[160px] max-w-[200px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Usuário'} name={'username'} datas={optionsUsername} value={username} onchange={changeUsername} required={false}></InputSelect>
-                <div>
-                    <div
-                        onClick={() => setIsOpen(!isOpen)}
-                        className="mt-6 cursor-pointer flex items-center px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm text-black w-56 "
-                    >
-                        {selectedOptions.length > 0 ? selectedOptions.join(', ') : 'Selecione Situações'}
-                    </div>
-
-                    {isOpen && (
-                        <div className="absolute mt-1 w-56 bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
-                            {dataSituation.map((situation, index) => (
-                                <label key={index} className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                                    <input type="checkbox" value={situation.situation} checked={selectedOptions.includes(situation.situation)} onChange={handleCheckboxChange} className="mr-2" />
-                                    {situation.situation}
-                                </label>
-                            ))}
+            <Card>
+                <Filters onSubmit={searchEquipment}>
+                    <FilterInput label={'Código'} name={'codProd'} value={codProd} onchange={changeCodProd}></FilterInput>
+                    <FilterSelect label={'Equipamento'} name={'equipment'} datas={optionsEquipment} value={equipment} onchange={changeEquipment}></FilterSelect>
+                    <FilterSelect label={'Tipo'} name={'type'} datas={optionsType} value={type} onchange={changeType}></FilterSelect>
+                    <FilterSelect label={'Filial'} name={'branch'} datas={optionsBranch} value={branch} onchange={changeBranch}></FilterSelect>
+                    <FilterSelect label={'Usuário'} name={'username'} datas={optionsUsername} value={username} onchange={changeUsername}></FilterSelect>
+                    <div>
+                        <span className="block text-sm font-medium text-slate-700">Situação</span>
+                        <div
+                            onClick={() => setIsOpen(!isOpen)}
+                            className="mt-1.5 flex items-center h-11 w-44 px-3 bg-white border border-slate-400 rounded-lg text-[15px] text-slate-900 cursor-pointer truncate"
+                        >
+                            {selectedOptions.length > 0 ? selectedOptions.join(', ') : 'Selecione Situações'}
                         </div>
-                    )}
-                </div>
 
-                <div className="flex items-center ml-2 mt-2">
-                    <button className='p-3 bg-indigo-500 rounded-lg text-white' type="submit">Buscar</button>
-                </div>
-            </form>
-            {markedItems.length > 0 && (
-                <div className="ml-8 mb-3 flex flex-wrap items-center gap-2 max-h-20 overflow-y-auto text-sm text-black">
-                    <span>{`Marcados (${markedItems.length}):`}</span>
-                    {markedItems.map(item => (
-                        <button key={item.id} type="button" title="Desmarcar" onClick={() => handleCheckRow(item.id)} className="px-2 py-1 bg-indigo-100 border border-indigo-300 rounded-md">{`${equipmentLabel(item)} ✕`}</button>
-                    ))}
-                    <button type="button" onClick={() => setSelectedIds([])} className="px-2 py-1 underline">Desmarcar todos</button>
-                </div>
-            )}
-            <div className='ml-8 flex-1 h-[67%] overflow-x-auto'>
-                <Table filterCheckbox={true} checkedRows={selectedIds} onCheck={handleCheckRow} Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-3 px-4 text-left '} TrTbody={'border-b'} Td={'py-2 px-4 h-10 text-black text-nowrap'} headers={attribute} data={sortedData} attributos={attribute} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./equipment/updateEquipment'} bt={'...'} permission={permission.find(number => number == '3')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
-            </div>
-            <div className="ml-8 mt-3">{`Total de Equipamentos: ${totalize}`}</div>
-        </div>
+                        {isOpen && (
+                            <div className="absolute mt-1 w-56 bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
+                                {dataSituation.map((situation, index) => (
+                                    <label key={index} className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
+                                        <input type="checkbox" value={situation.situation} checked={selectedOptions.includes(situation.situation)} onChange={handleCheckboxChange} className="mr-2" />
+                                        {situation.situation}
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </Filters>
+                {markedItems.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 max-h-28 px-4 py-2.5 border-b border-slate-200 overflow-y-auto text-sm">
+                        <span>{`Marcados (${markedItems.length}):`}</span>
+                        {markedItems.map(item => (
+                            <button key={item.id} type="button" title="Desmarcar" onClick={() => handleCheckRow(item.id)} className="px-2 py-1 bg-indigo-100 border border-indigo-300 rounded-md">{`${equipmentLabel(item)} ✕`}</button>
+                        ))}
+                        <button type="button" onClick={() => setSelectedIds([])} className="px-2 py-1 underline">Desmarcar todos</button>
+                    </div>
+                )}
+                <Table columns={columns} data={dataEquipment} checkedRows={selectedIds} onCheck={handleCheckRow} href={permission.find(number => number == '3') && './equipment/updateEquipment'}></Table>
+            </Card>
+        </ListPage>
     )
 }

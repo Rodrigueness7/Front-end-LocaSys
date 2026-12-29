@@ -13,6 +13,7 @@ export default function Menu({ dataBranch }) {
     const [permission, setPermission] = useState([])
     const [username, setUsername] = useState('')
     const [dataLogin, setDataLogin] = useState('')
+    const [isClosed, setIsClosed] = useState(false)
 
     useEffect(() => {
         let data = localStorage.getItem('permission')
@@ -20,6 +21,7 @@ export default function Menu({ dataBranch }) {
         let dataLogin = localStorage.getItem('data')
         setUsername(usernameLocal)
         setDataLogin(dataLogin)
+        setIsClosed(localStorage.getItem('menuClosed') === 'true')
         if (!data) {
             return router.push('/login')
         }
@@ -43,6 +45,12 @@ export default function Menu({ dataBranch }) {
         router.push('/login')
     }
 
+    // A escolha fica guardada neste navegador
+    const toggleMenu = () => {
+        localStorage.setItem('menuClosed', !isClosed)
+        setIsClosed(!isClosed)
+    }
+
     const handleReport = (e) => {
         e.preventDefault()
 
@@ -52,6 +60,14 @@ export default function Menu({ dataBranch }) {
             setShowReport(false)
         }
 
+    }
+
+    if (isClosed) {
+        return (
+            <div className="shrink-0 w-14 min-h-screen bg-slate-800">
+                <button type="button" onClick={toggleMenu} aria-label="Mostrar menu" title="Mostrar menu" className="fixed top-4 left-2 w-10 h-10 rounded-lg text-2xl text-white hover:bg-slate-700">☰</button>
+            </div>
+        )
     }
 
     return (
@@ -121,6 +137,7 @@ export default function Menu({ dataBranch }) {
             )}
           </div>
         )}
+                <button type="button" onClick={toggleMenu} className="mt-4 ml-4 px-3 py-1.5 border border-slate-500 rounded-lg text-sm text-slate-200 hover:bg-slate-700">Recolher menu</button>
                 <div className="mt-4">
                     <button onClick={handleExit}>Sair</button>
                 </div>

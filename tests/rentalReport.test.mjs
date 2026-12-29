@@ -147,3 +147,10 @@ test('devolvido antes do período e ainda cobrado aparece como cobrança errada,
     // Toda linha da planilha está em um, e só um, dos três resultados
     assert.equal(data.comparative.length, data.equalValue.length + data.divergentValue.length + data.divergentRental.length)
 })
+
+test('cobrado a zero e fora do sistema vai para o fim da lista', () => {
+    const rentals = [rental(1, 0, JAN), rental(100, 10, JAN), rental(2, 0, JAN), rental(3, 5, JAN)]
+    const data = report(rentals, [history(100, 10)], JAN)
+    assert.deepEqual(codes(data.divergentRental), [3, 1, 2])
+    assert.deepEqual(codes(data.comparative), [3, 100, 1, 2])
+})

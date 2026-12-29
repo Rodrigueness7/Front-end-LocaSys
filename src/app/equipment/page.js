@@ -46,11 +46,6 @@ export default async function PageEquipment() {
         return result
     })
 
-    const lastItem = data[data.length - 1]
-    let defaultAtrribute = ['Código', 'Equipamento', 'Tipo', 'Data Entrada', 'Data Retorno', 'Usuario', 'Situação', 'Filial', 'Setor', 'Fornecedor', 'Valor']
-    let attribute = lastItem ?  Object.keys(data[data.length - 1]) : defaultAtrribute;
-
-   
     let dataUser = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
     let dataUser_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
     let dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
@@ -62,6 +57,6 @@ export default async function PageEquipment() {
    
     
     return (
-        <Equipment tableEquipment={data} attribute={attribute} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
+        <Equipment tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
     )
 }
