@@ -11,7 +11,8 @@ const columns = [
     { key: 'Email', sub: 'Telefone' },
     'CNPJ',
     { key: 'Endereço', sub: 'Cep' },
-    { key: 'Cidade', sub: 'Estado' }
+    { key: 'Cidade', sub: 'Estado' },
+    { key: 'Equipamentos', isNumber: true }
 ]
 
 export default function Supplier({ tableSupplier }) {
@@ -48,7 +49,7 @@ export default function Supplier({ tableSupplier }) {
     }
 
     const generation = async () => {
-        sessionStorage.setItem('dataSupplier', JSON.stringify(tableSupplier))
+        sessionStorage.setItem('dataSupplier', JSON.stringify(tableSupplier.map(({ Equipamentos, ...item }) => item)))
 
         if(tableSupplier.length <= 0) {
             return alert('Não há dados para gerar relatório')
@@ -57,7 +58,7 @@ export default function Supplier({ tableSupplier }) {
  }
 
     return (
-        <ListPage title="Fornecedores" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>{permission.find(number => number == '45') && (<Link href={'../supplier/registerSupplier'} className={primaryButton}>Novo Fornecedor</Link>)}</>}>
+        <ListPage title="Fornecedores" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>{permission.find(number => number == '45') && (<Link href={'../supplier/registerSupplier'} className={primaryButton}>Novo fornecedor</Link>)}</>}>
             <Card>
                 <Filters onSubmit={searchSupplier}>
                     <FilterInput label={'Fornecedor'} name={'supplier'} value={supplier} onchange={changeSupplier} width={'w-56'}></FilterInput>

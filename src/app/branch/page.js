@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import fetchData from "../../utils/fetchData";
+import fetchLists from "../../utils/fetchLists";
+import { countBy, importStatus, inCirculation } from "../../utils/summary";
 import Branch from "./branch";
 import { jwtDecode } from "jwt-decode";
 
@@ -27,7 +29,19 @@ export default async function PageBranch() {
         redirect('/login')
     }
     
+    const [sectors, equipments, equipmentRental] = await fetchLists(['findAllSector', 'findAllEquipment', 'findAllEquipmentRental'], token)
+    const sectorsOf = countBy(sectors, item => item['Branch'].idBranch)
+    const equipmentsOf = countBy(inCirculation(equipments), item => item['Branch'].idBranch)
+    const periods = equipmentRental ? importStatus(equipmentRental) : []
+
+    const data = branch.map(item => ({
+        ...item,
+        sectors: sectorsOf(item.idBranch),
+        equipments: equipmentsOf(item.idBranch),
+        lastImport: periods.find(period => period.idBranch === item.idBranch)
+    }))
+
     return(
-        <Branch tableBranch={branch}></Branch>
+        <Branch tableBranch={data}></Branch>
     )
 }

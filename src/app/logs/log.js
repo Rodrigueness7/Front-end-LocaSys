@@ -90,8 +90,8 @@ export default function Logs(data) {
                 <Filters onSubmit={searchLog}>
                     <FilterSelect label={'Usuário'} name={'user'} datas={optionsUser} value={user} onchange={handleUser}></FilterSelect>
                     <FilterSelect label={'Ação'} name={'action'} datas={optionsAction} value={action} onchange={handleAction}></FilterSelect>
-                    <FilterInput label={'Data Inicial'} type={'date'} name={'initDate'} value={initDate} onchange={handleInitDate} required={endDate !== ''}></FilterInput>
-                    <FilterInput label={'Data Final'} type={'date'} name={'endDate'} value={endDate} onchange={handleEndDate} required={initDate !== ''}></FilterInput>
+                    <FilterInput label={'Data inicial'} type={'date'} name={'initDate'} value={initDate} onchange={handleInitDate} required={endDate !== ''}></FilterInput>
+                    <FilterInput label={'Data final'} type={'date'} name={'endDate'} value={endDate} onchange={handleEndDate} required={initDate !== ''}></FilterInput>
                 </Filters>
                 <Table columns={columns} data={dataState}></Table>
             </Card>

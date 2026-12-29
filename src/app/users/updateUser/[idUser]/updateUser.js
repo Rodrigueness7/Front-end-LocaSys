@@ -218,7 +218,7 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
                 <button onClick={deleteUser} className="p-2 bg-indigo-500 rounded-lg text-white">Deletar</button>
             </div>
             <div className="max-w-lg mx-auto bg-white p-8 rounded-lg shadow-lg" >
-                <h1 className="text-2xl font-semibold text-center text-gray-800 mb-6">Atualizar Usuário</h1>
+                <h1 className="text-2xl font-semibold text-center text-gray-800 mb-6">{`Editar usuário ${dataUserId.username}`}</h1>
                 <form className="grid grid-cols-1 gap-x-8 gap-y-4">
                     <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Nome"} name={"firstName"} type={'text'} value={firstName} onchange={changeFirstName}></InputForm>
                     <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Sobrenome"} name={"lastName"} type={'text'} value={lastName} onchange={changeLastName}></InputForm>

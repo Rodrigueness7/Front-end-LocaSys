@@ -30,7 +30,7 @@ const columns = [
     { key: 'Valor', isMoney: true }
 ]
 
-export default function Equipment({ tableEquipment, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation }) {
+export default function Equipment({ tableEquipment, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation, initialFilter }) {
 
 
    
@@ -40,11 +40,17 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
 
 
     const router = useRouter()
-    const [dataEquipment, setDataEquipment] = useState(tableEquipment.filter(item => item['Situação'] !== 'Inativo' && item['Situação'] !== 'Devolvido'))
+    const [dataEquipment, setDataEquipment] = useState(() => tableEquipment.filter(item =>
+        (initialFilter.situation ? item['Situação'] === initialFilter.situation : item['Situação'] !== 'Inativo' && item['Situação'] !== 'Devolvido') &&
+        (initialFilter.branch ? item['Filial'] === initialFilter.branch : true) &&
+        (initialFilter.withoutCode ? !item['Código'] : true)
+    ))
+    // Não há campo para esse filtro, então um aviso mostra que ele está ligado
+    const [isWithoutCode, setIsWithoutCode] = useState(initialFilter.withoutCode)
     const [codProd, setCodProd] = useState('')
     const [equipment, setEquipment] = useState('')
     const [type, setType] = useState('')
-    const [branch, setBranch] = useState('')
+    const [branch, setBranch] = useState(initialFilter.branch)
     const [username, setUsername] = useState('')
     const [permission, setPermission] = useState([])
     const [show, setShow] = useState(false)
@@ -57,7 +63,7 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
     const [result, setResult] = useState('')
     const [selectedIds, setSelectedIds] = useState([])
     const [isOpen, setIsOpen] = useState(false)
-    const [selectedOptions, setSelectedOptions] = useState([])
+    const [selectedOptions, setSelectedOptions] = useState(initialFilter.situation ? [initialFilter.situation] : [])
     const [enable, setEnable] = useState(false)
     const markedItems = selectedRows(selectedIds, tableEquipment)
     const hiddenItems = markedItems.filter(item => !dataEquipment.includes(item))
@@ -249,6 +255,7 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
         e.preventDefault()
         const rows = filter()
         setDataEquipment(rows)
+        setIsWithoutCode(false)
         setIsOpen(false)
     }
 
@@ -371,9 +378,9 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
 
 
     return (
-        <ListPage title="Equipamentos" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>
-            <button type="button" className={secondaryButton} onClick={handleShow}>Atualizar Equipamento</button>
-            {permission.find(number => number == '2') && (<Link href={'../equipment/registerEquipment'} className={primaryButton}>Novo Equipamento</Link>)}</>}>
+        <ListPage title="Equipamentos" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>
+            <button type="button" className={secondaryButton} onClick={handleShow}>Atualizar equipamento</button>
+            {permission.find(number => number == '2') && (<Link href={'../equipment/registerEquipment'} className={primaryButton}>Novo equipamento</Link>)}</>}>
                 {show == true ? (<FormModal setShow={setShow}>{
                     <div>
                         <p>{markedItems.length === 0 ? 'Não há item marcado' : `Itens que serão alterados: ${markedItems.length}`}</p>
@@ -428,6 +435,9 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
                         )}
                     </div>
                 </Filters>
+                {isWithoutCode && (
+                    <p className="shrink-0 px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950">Mostrando só os equipamentos sem código. <button type="button" onClick={searchEquipment} className="font-semibold underline">Mostrar todos</button></p>
+                )}
                 {markedItems.length > 0 && (
                     <div className="shrink-0 flex flex-wrap items-center gap-2 max-h-28 px-4 py-2.5 border-b border-slate-200 overflow-y-auto text-sm">
                         <span>{`Marcados (${markedItems.length}):`}</span>

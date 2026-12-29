@@ -6,7 +6,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
-const columns = [{ key: 'Perfil', isStrong: true }]
+const columns = [
+    { key: 'Perfil', isStrong: true },
+    { key: 'Usuários', isNumber: true },
+    { key: 'Permissões', isNumber: true, render: row => `${row['Permissões']} de ${row.total}` }
+]
 
 export default function Profile({tableProfile}) {
       const router = useRouter()
@@ -26,7 +30,7 @@ export default function Profile({tableProfile}) {
         
 
     return (
-        <ListPage title="Perfis" actions={permission.find(number => number == '16') && (<Link href={'../profile/registerProfile'} className={primaryButton}>Novo Perfil</Link>)}>
+        <ListPage title="Perfis" actions={permission.find(number => number == '16') && (<Link href={'../profile/registerProfile'} className={primaryButton}>Novo perfil</Link>)}>
             <Card>
                 <Table columns={columns} data={tableProfile} href={permission.find(number => number == '17') && './profile/updateProfile'}></Table>
             </Card>

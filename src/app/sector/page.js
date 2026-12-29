@@ -1,7 +1,8 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import changeProperty from "../../utils/changeProperty"
 import fetchData from "../../utils/fetchData"
+import fetchLists from "../../utils/fetchLists"
+import { countBy, inCirculation } from "../../utils/summary"
 import Sector from "./sector"
 import { jwtDecode } from "jwt-decode"
 
@@ -19,15 +20,6 @@ export default async function PageSector() {
 
     const sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
 
-    let formatedSector = sector.map((item) => {
-            let dataTable = {
-                ['id'] : item.idSector,
-                ['Setor'] : item.sector,
-                ['Filial'] : item['Branch'].branch
-            }
-            return dataTable
-        })
-
     if (sector.message) {
         redirect('/login')
     }
@@ -36,14 +28,22 @@ export default async function PageSector() {
         redirect('/')
     }
 
-    let data = []
+    const [equipments, users, usersSectors] = await fetchLists(['findAllEquipment', 'findAllUser', 'findAllUser_sector'], token)
+    const equipmentsOf = countBy(inCirculation(equipments), item => item['Sector']?.idSector)
+    // O vínculo continua gravado depois que o usuário é deletado, então conta só quem está na lista de usuários
+    const activeUsers = users && new Set(users.map(item => item.idUser))
+    const usersOf = countBy(activeUsers && usersSectors?.filter(item => activeUsers.has(item.idUser)), item => item.idSector)
 
-    sector.map((itens) => {
-        changeProperty(itens, 'Branch', 'branch', 'branch')
-        changeProperty(itens, 'Branch', 'uniqueIdentifier', 'uniqueIdentifier')
-
-        data.push(itens)
-    })
+    let formatedSector = sector.map((item) => {
+            let dataTable = {
+                ['id'] : item.idSector,
+                ['Setor'] : item.sector,
+                ['Filial'] : item['Branch'].branch,
+                ['Usuários'] : usersOf(item.idSector),
+                ['Equipamentos'] : equipmentsOf(item.idSector)
+            }
+            return dataTable
+        })
 
     return (
         <Sector tableSector={formatedSector}></Sector>

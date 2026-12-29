@@ -12,7 +12,7 @@ import RentalFile from "./rentalFile";
 const pdfColumns = ['Código', 'Equipamento', 'Valor Cobrado', 'Valor Esperado', 'Valor', 'Filial', 'Entrada na Planilha', 'Entrada', 'Retorno na Planilha', 'Retorno', 'Usuário', 'Setor']
 const money = (value) => value === '' ? '' : Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export default function Report({ equipmentHistory, equipmentRental, branch, token }) {
+export default function Report({ equipmentHistory, equipmentRental, branch, token, initialBranch, initialReport }) {
 
     const listBranch = branch.map(item => item.branch)
     const router = useRouter()
@@ -20,7 +20,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
     const [finishPeriod, setFinishPeriod] = useState('')
     // Os relatórios da última busca. Fica null até a busca ser feita
     const [reports, setReports] = useState(null)
-    const [selected, setSelected] = useState(rentalReportOptions[0])
+    const [selected, setSelected] = useState(rentalReportOptions.find(option => option.key === initialReport) ?? rentalReportOptions[0])
     // A tabela acompanha o relatório escolhido, sem precisar buscar de novo
     const dataReport = reports?.[selected.key] ?? []
     const [branchSelected, setBranchSelected] = useState('')
@@ -66,7 +66,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
 
     const search = (filters) => {
         if (!equipmentRental.some(item => item['Branch'].branch === filters.branch)) {
-            return alert('Não existe relátorio para essa Filial')
+            return alert('Não existe relatório para essa Filial')
         }
 
         const headquarter = branch.find(item => item.branch === filters.branch).headquarter
@@ -98,6 +98,13 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
         setIsChecked(false)
         search({ ...item, byHeadquarter: false })
     }
+
+    useEffect(() => {
+        const item = lastPeriods.find(period => period.branch === initialBranch)
+        if (item) searchLastPeriod(item)
+        // Só na abertura da tela
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     const formatedData = dataReport.map(item => {
         return {
@@ -155,7 +162,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
     }
 
     return (
-        <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><button type="button" className={primaryButton} onClick={generation}>Gerar Relatório</button></>}>
+        <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><button type="button" className={primaryButton} onClick={generation}>Gerar relatório</button></>}>
             {lastPeriods.length > 0 && (
                 <section className="mb-3 flex flex-wrap items-center gap-3">
                     <h2 className="text-sm font-bold text-gray-700">Última planilha<br></br>importada</h2>
@@ -187,7 +194,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
                     <FilterInput label={'Data inicial'} type={'date'} name={'initPeriod'} value={initPeriod} onchange={changeInitPeriod} required={true}></FilterInput>
                     <FilterInput label={'Data final'} type={'date'} name={'finshPeriod'} value={finishPeriod} onchange={changeFinishPeriod} required={true}></FilterInput>
                     <FilterSelect label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></FilterSelect>
-                    <label className="flex items-center gap-2 h-11 text-[15px]"><input type="checkbox" className="w-[18px] h-[18px]" checked={isCheked} onChange={handleCheckboxChange}></input>Buscar por Matriz</label>
+                    <label className="flex items-center gap-2 h-11 text-[15px]"><input type="checkbox" className="w-[18px] h-[18px]" checked={isCheked} onChange={handleCheckboxChange}></input>Buscar por matriz</label>
                 </Filters>
                 {reports ? (
                     <>

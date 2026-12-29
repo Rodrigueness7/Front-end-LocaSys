@@ -5,7 +5,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
-const columns = [{ key: 'Tipo', isStrong: true }]
+const columns = [
+    { key: 'Tipo', isStrong: true },
+    ...['Em uso', 'Na reserva', 'Pendentes', 'Inativos', 'Total'].map(key => ({ key, isNumber: true })),
+    { key: 'Aluguel por mês', isMoney: true }
+]
 
 export default function TypeEquipmet({tableTypeEquipment}) {
    const router = useRouter()
@@ -22,7 +26,7 @@ export default function TypeEquipmet({tableTypeEquipment}) {
         }, [router])
 
     return (
-        <ListPage title="Tipos de Equipamento" actions={permission.find(number => number == '49') && (<Link href={'../typeEquipment/registerTypeEquipment'} className={primaryButton}>Novo Tipo</Link>)}>
+        <ListPage title="Tipos de equipamento" actions={permission.find(number => number == '49') && (<Link href={'../typeEquipment/registerTypeEquipment'} className={primaryButton}>Novo tipo</Link>)}>
             <Card>
                 <Table columns={columns} data={tableTypeEquipment} href={permission.find(number => number == '50') && './typeEquipment/updateTypeEquipment'}></Table>
             </Card>

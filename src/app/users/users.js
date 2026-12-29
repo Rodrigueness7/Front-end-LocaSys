@@ -138,7 +138,7 @@ export default function Users({ tableUsers }) {
 
 
     return (
-        <ListPage title="Usuários" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>{permission.find(number => number == '11') && (<Link href={'../users/registerUser'} className={primaryButton}>Novo Usuário</Link>)}</>}>
+        <ListPage title="Usuários" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>{permission.find(number => number == '11') && (<Link href={'../users/registerUser'} className={primaryButton}>Novo usuário</Link>)}</>}>
             <Card>
                 <Filters onSubmit={searchUser}>
                     <FilterSelect label={'Nome'} name={'firstName'} datas={optionsFirstName} value={firstName} onchange={changeFirstName}></FilterSelect>

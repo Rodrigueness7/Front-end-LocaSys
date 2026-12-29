@@ -127,7 +127,7 @@ export default function UpdateSupplier({ idSupplier, data, token }) {
                 <button onClick={deleteSupplier} className="p-2 bg-indigo-500 rounded-lg text-white">Deletar</button>
             </div>
             <div className="max-w-lg mx-auto bg-white p-8 rounded-lg shadow-lg">
-                <h1 className="text-2xl font-semibold text-center text-gray-800 mb-6">Atualizar o Fornecedor</h1>
+                <h1 className="text-2xl font-semibold text-center text-gray-800 mb-6">{`Editar fornecedor ${data.supplier}`}</h1>
                 <form className="grid grid-cols-1 gap-x-8 gap-y-4">
                     <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Fornecedor"} name={"supplier"} type={'text'} value={supplier} onchange={changeSupplier}></InputForm>
                     <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Email"} name={"email"} type={'text'} value={email} onchange={changeEmail}></InputForm>

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 // O id aparece porque há um filtro por ele
-const columns = [{ key: 'id', label: 'Id' }, { key: 'Setor', isStrong: true }, 'Filial']
+const columns = [{ key: 'id', label: 'Id' }, { key: 'Setor', isStrong: true }, 'Filial', { key: 'Usuários', isNumber: true }, { key: 'Equipamentos', isNumber: true }]
 
 export default function Sector({ tableSector }) {
 
@@ -84,12 +84,12 @@ export default function Sector({ tableSector }) {
     }
 
     const generation = async () => {
-        sessionStorage.setItem('dataSector', JSON.stringify(dataSector))
+        sessionStorage.setItem('dataSector', JSON.stringify(dataSector.map(({ id, Setor, Filial }) => ({ id, Setor, Filial }))))
        window.open(`/sector/report`, '_blank') 
  }
 
     return (
-        <ListPage title="Setores" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar Relatório</button>{permission.find(number => number == '20') && (<Link href={'../sector/registerSector'} className={primaryButton}>Novo Setor</Link>)}</>}>
+        <ListPage title="Setores" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>{permission.find(number => number == '20') && (<Link href={'../sector/registerSector'} className={primaryButton}>Novo setor</Link>)}</>}>
             <Card>
                 <Filters onSubmit={searchSector}>
                     <FilterInput label={'Id'} name={'idSector'} value={id} onchange={changeId} width={'w-24'}></FilterInput>
