@@ -302,57 +302,51 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
 
 
   
-    const transfer = (e) => {
+    const transfer = async (e) => {
         e.preventDefault()
 
         if (listIdEquipment.length === 0) {
             return alert('Não há item para transferir');
         }
 
-        let idUser = listUser ? dataUser.find(item => item.username === listUser).idUser : null
-        let idSector = listSector ? dataSector.find(item => item.sector === listSector).idSector : null
-        const idBranch = listBranch  ? dataBranch.find(item => item.branch === listBranch).idBranch : null
-        const idTypeEquipment = listType ? dataType.find(item => item.typeEquipment === listType).idTypeEquipment : null
-        let idSituation = listSituation ? dataSituation.find(item => item.situation === listSituation).idSituation : null
+        const selectedUser = listUser ? dataUser.find(item => item.username === listUser).idUser : null
+        const selectedSector = listSector ? dataSector.find(item => item.sector === listSector).idSector : null
+        const selectedBranch = listBranch ? dataBranch.find(item => item.branch === listBranch).idBranch : null
+        const selectedType = listType ? dataType.find(item => item.typeEquipment === listType).idTypeEquipment : null
+        const selectedSituation = listSituation ? dataSituation.find(item => item.situation === listSituation).idSituation : null
 
-        
+        // Cada equipamento calcula os próprios valores: o que não foi escolhido na tela mantém o dado atual dele
+        const transferItem = async (id) => {
+            const current = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findEquipmentId/${id}`, token)
 
-        listIdEquipment.map(async item => {
-            let findEquipment = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findEquipmentId/${item}`, token)
-
-            if (idSituation == null && listUser == '' && listSector == '') {
-                idSituation = findEquipment['Situation'].idSituation
-            }else if(listUser && listSector ){
-                idSituation = 1
-            } else {
-                idSituation
+            if (current.errorMessage || current.message) {
+                return { error: current.errorMessage || current.message }
             }
 
-            if(idUser == null && findEquipment['User'] == null || idSituation == 4){
-                idUser = null
-            } else if(idUser == null && findEquipment['User'] != null){
-                idUser = findEquipment['User'].idUser
-                
-            }
-             
-            if(idSector == null && findEquipment['Sector'] == null || idSituation == 4){
-                idSector = null
-            } else if(idSector == null && findEquipment['Sector'] != null){
-                idSector = findEquipment['Sector'].idSector   
+            const idSituation = listUser && listSector ? 1 : selectedSituation ?? current['Situation']?.idSituation ?? null
+            const isReserve = idSituation === 4
+
+            const data = {
+                idBranch: selectedBranch ?? current['Branch'].idBranch,
+                idUser: isReserve ? null : selectedUser ?? current['User']?.idUser ?? null,
+                idSector: isReserve ? null : selectedSector ?? current['Sector']?.idSector ?? null,
+                idTypeEquipment: selectedType ?? current['TypeEquipment'].idTypeEquipment,
+                idSituation: idSituation
             }
 
-          let data = {
-            idBranch : idBranch === null ? findEquipment['Branch'].idBranch : idBranch,
-            idUser : idUser,
-            idSector :  idSector,
-            idTypeEquipment: idTypeEquipment == null ? findEquipment['TypeEquipment'].idTypeEquipment : idTypeEquipment,
-            idSituation: idSituation
-          }
-            
-            await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/transferEquipment/${item}`, data, token, setResult)
-            setIsModalOpen(true)
-        })
-        
+            let itemResult
+            await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/transferEquipment/${id}`, data, token, (value) => { itemResult = value })
+            return itemResult
+        }
+
+        // Só mostra o resultado depois que todos terminam, pois fechar a mensagem recarrega a página
+        const results = await Promise.all(listIdEquipment.map(id => transferItem(id).catch(error => ({ error: error.message }))))
+        const failures = results.filter(item => item.error)
+
+        setResult(failures.length > 0
+            ? { error: `${failures.length} de ${results.length} equipamentos não foram atualizados: ${failures[0].error}` }
+            : results[0])
+        setIsModalOpen(true)
     }
 
     let changedisabled = () => {
