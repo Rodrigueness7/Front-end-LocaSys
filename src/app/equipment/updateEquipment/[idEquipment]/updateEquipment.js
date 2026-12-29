@@ -203,7 +203,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
 
         const data = {
             idEquipment: 0,
-            codProd: codProd,
+            codProd: codProd === '' ? null : codProd,
             equipment: equipment,
             idTypeEquipment: idTypeEquipment,
             value: parseFloat(value.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(/,/g, '.')),
