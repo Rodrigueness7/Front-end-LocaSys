@@ -11,11 +11,14 @@ import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import SortItem from "@/utils/sortItem"
 import addData from "@/utils/addData"
 import deleteData from "@/utils/deleteData"
+import { sectorLabel } from "@/utils/userSectors"
 
 
 export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser, token, user_sector }) {
 
-   const listSector = user_sector.filter(item => item.idUser == idUser).map(item => item['Sector'].sector)
+   const userLinks = user_sector.filter(item => item.idUser == idUser)
+   const listSector = [...new Set(userLinks.map(item => item.idSector))]
+   const labelOf = (id) => sectorLabel(dataSector, id, userLinks.find(item => item.idSector === id)?.['Sector'].sector)
    const listProfile = SortItem(dataProfile, 'profile').map(item => item.profile);
 
     const [firstName, setFirstName] = useState(dataUserId.firstName)
@@ -40,10 +43,10 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
         const { value, checked } = e.target;
 
         if (checked) {
-            setSelectedOptions((prev) => [...prev, value]);
+            setSelectedOptions((prev) => [...prev, Number(value)]);
         } else {
             setSelectedOptions((prev) =>
-                prev.filter((option) => option !== value)
+                prev.filter((option) => option !== Number(value))
             );
         }
     };
@@ -175,15 +178,15 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
         }
 
         const sectorsToAdd = selectedOptions.filter(item => !listSector.includes(item))
-        const linksToRemove = user_sector.filter(item => item.idUser == idUser && !selectedOptions.includes(item['Sector'].sector))
+        const linksToRemove = userLinks.filter(item => !selectedOptions.includes(item.idSector))
         let sectorError
         const saveError = (value) => { sectorError = sectorError ?? value.error }
 
         // Primeiro inclui, depois remove: se a inclusão falhar, o usuário não fica sem setor
-        for (const sector of sectorsToAdd) {
+        for (const idSector of sectorsToAdd) {
             const link = {
                 idUser: Number(idUser),
-                idSector: dataSector.find(item => item.sector === sector).idSector
+                idSector: idSector
             }
             await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addUser_sector`, link, token, saveError)
         }
@@ -236,7 +239,7 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
                             className="mt-2 cursor-pointer flex items-center px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm text-black w-full "
                         >
                             <span className="w-full">
-                                {selectedOptions.length > 0 ? selectedOptions.join(', ') : 'Selecione Setores'}
+                                {selectedOptions.length > 0 ? selectedOptions.map(labelOf).join(', ') : 'Selecione Setores'}
                             </span>
                             <span className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
                                 ▼
@@ -246,8 +249,8 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
                             <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
                                 {dataSector.map((item, index) => (
                                     <label key={index} className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                                        <input type="checkbox" value={item.sector} checked={selectedOptions.includes(item.sector)} onChange={handleCheckboxChange} className="mr-2" />
-                                        {item.sector}
+                                        <input type="checkbox" value={item.idSector} checked={selectedOptions.includes(item.idSector)} onChange={handleCheckboxChange} className="mr-2" />
+                                        {sectorLabel(dataSector, item.idSector)}
                                     </label>
                                 ))}
                             </div>

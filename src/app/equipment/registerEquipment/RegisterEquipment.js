@@ -8,7 +8,7 @@ import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import { useRouter } from "next/navigation"
 import SortItem from "@/utils/sortItem"
-import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
+import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
 
@@ -141,8 +141,8 @@ export default function PageRegisterEquipment({ dataUser, dataUser_sector, dataB
 
         let branchesInSector = sector ? dataSector.filter(item => item.sector === sector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
         let sectorInBranch = branch ?  dataSector.filter(item => item['Branch'].branch === branch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-        let userInSector = sector ? usersInSector(dataUser, dataUser_sector, sector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-        let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, username).sort(sortOptions) : null
+        let userInSector = sector ? usersInSector(dataUser, dataUser_sector, dataSector, sector, branch).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+        let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, dataSector, username, branch).sort(sortOptions) : null
 
         return{branchesInSector, userInSector, sectorInBranch, sectorInUser}
        
@@ -153,7 +153,14 @@ export default function PageRegisterEquipment({ dataUser, dataUser_sector, dataB
     const addEquipment = async (e) => {
         e.preventDefault()
         const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = sector === '' ? null : dataSector.find(item => item.sector === sector).idSector
+        const idSector = sector === '' ? null : findSector(dataSector, sector, branch)?.idSector
+
+        if (idSector === undefined) {
+            setResult({ error: 'Setor não encontrado nessa filial. Selecione a filial e o setor novamente' })
+            setIsModalOpen(true)
+            return
+        }
+
         const idBranch = dataBranch.find(item => item.branch === branch).idBranch
         const idSupplier = dataSupplier.find(item => item.supplier === supplier).idSupplier
         const idTypeEquipment = dataTypeEquipment.find(item => item.typeEquipment === type).idTypeEquipment

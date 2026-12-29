@@ -8,11 +8,12 @@ import MessageModal from "@/components/messageModal";
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 import SortItem from "@/utils/sortItem";
 import fetchData from "../../../utils/fetchData";
+import { sectorLabel } from "@/utils/userSectors";
 
 
 export default function RegisterUser({ dataSector, dataProfile, dataUser, token }) {
 
-    const listSector = SortItem(dataSector, 'sector').map(item => item.sector);
+    SortItem(dataSector, 'sector')
     const listProfile = SortItem(dataProfile, 'profile').map(item => item.profile);
 
 
@@ -25,7 +26,6 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
     const [confirmationPassword, setConfirmationPassword] = useState('')
     const [email, setEmail] = useState('')
     const [confirmationEmail, setConfirmationEmail] = useState('')
-    const [sector, setSector] = useState(listSector[0])
     const [profile, setProfile] = useState(listProfile[0])
     const [result, setResult] = useState('')
     const [isModalOpen, setIsModalOpen] = useState(false)
@@ -37,10 +37,10 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
         const { value, checked } = e.target;
 
         if (checked) {
-            setSelectedOptions((prev) => [...prev, value]);
+            setSelectedOptions((prev) => [...prev, Number(value)]);
         } else {
             setSelectedOptions((prev) =>
-                prev.filter((option) => option !== value)
+                prev.filter((option) => option !== Number(value))
             );
         }
     };
@@ -137,6 +137,12 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
             setIsModalOpen(true)
             return
         }
+
+        if(selectedOptions.length === 0) {
+            setResult({error: 'Selecione pelo menos um setor'})
+            setIsModalOpen(true)
+            return
+        }
             
           const data = {
             firstName: firstName,
@@ -147,7 +153,6 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
             confirmationPassword: confirmationPassword,
             email: email,
             confirmationEmail: confirmationEmail,
-            idSector: dataSector.find(item => item.sector === sector).idSector,
             idProfile: dataProfile.find(item => item.profile === profile).idProfile
         }
         await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addUser`, data, token, setResult)
@@ -158,10 +163,10 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
 
             if(fetchUser.some(user => user.username === username)) {
                
-                for(let sector of selectedOptions) {
+                for(let idSector of selectedOptions) {
                     const data = {
                         idUser: fetchUser.find(user => user.username === username).idUser,
-                        idSector: dataSector.find(item => item.sector === sector).idSector
+                        idSector: idSector
                     }
                    await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addUser_sector`, data, token, setResult)  
                 }
@@ -192,7 +197,7 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
                             className="mt-2 cursor-pointer flex items-center px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm text-black w-full "
                         >
                             <span className="w-full">
-                                {selectedOptions.length > 0 ? selectedOptions.join(', ') : 'Selecione Setores'}
+                                {selectedOptions.length > 0 ? selectedOptions.map(id => sectorLabel(dataSector, id)).join(', ') : 'Selecione Setores'}
                             </span>
                             <span className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
                                 ▼
@@ -202,8 +207,8 @@ export default function RegisterUser({ dataSector, dataProfile, dataUser, token 
                             <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
                                 {dataSector.map((item, index) => (
                                     <label key={index} className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                                        <input type="checkbox" value={item.sector} checked={selectedOptions.includes(item.sector)} onChange={handleCheckboxChange} className="mr-2" />
-                                        {item.sector}
+                                        <input type="checkbox" value={item.idSector} checked={selectedOptions.includes(item.idSector)} onChange={handleCheckboxChange} className="mr-2" />
+                                        {sectorLabel(dataSector, item.idSector)}
                                     </label>
                                 ))}
                             </div>

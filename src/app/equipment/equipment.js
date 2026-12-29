@@ -8,7 +8,7 @@ import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
 import orderData from "@/utils/orderData"
 import updateData from "@/utils/updateData"
-import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
+import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {useCallback, useEffect, useMemo, useState } from "react"
@@ -293,9 +293,9 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
       const options = useMemo(() => {
 
         let branchesOfUser = listSector ? dataSector.filter(item => item.sector === listSector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
-        let sectorOfBranch = listBranch ?  dataSector.filter(item => item['Branch'].branch === listBranch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-        let userOfSector = listSector ? usersInSector(dataUser, dataUser_sector, listSector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-        let sectorOfUser = listUser ? sectorsOfUser(dataUser, dataUser_sector, listUser).sort(sortOptions) : null
+        let sectorOfBranch = listBranch ?  dataSector.filter(item => item['Branch'].branch === listBranch).map(item => item.sector).sort(sortOptions) : [...new Set(dataSector.map(item => item.sector))].sort(sortOptions)
+        let userOfSector = listSector ? usersInSector(dataUser, dataUser_sector, dataSector, listSector, listBranch).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+        let sectorOfUser = listUser ? sectorsOfUser(dataUser, dataUser_sector, dataSector, listUser, listBranch).sort(sortOptions) : null
 
         return{branchesOfUser, userOfSector, sectorOfBranch, sectorOfUser}
        
@@ -311,7 +311,14 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
         }
 
         const selectedUser = listUser ? dataUser.find(item => item.username === listUser).idUser : null
-        const selectedSector = listSector ? dataSector.find(item => item.sector === listSector).idSector : null
+        const selectedSector = listSector ? findSector(dataSector, listSector, listBranch)?.idSector : null
+
+        if (selectedSector === undefined) {
+            setResult({ error: 'Setor não encontrado nessa filial. Selecione a filial e o setor novamente' })
+            setIsModalOpen(true)
+            return
+        }
+
         const selectedBranch = listBranch ? dataBranch.find(item => item.branch === listBranch).idBranch : null
         const selectedType = listType ? dataType.find(item => item.typeEquipment === listType).idTypeEquipment : null
         const selectedSituation = listSituation ? dataSituation.find(item => item.situation === listSituation).idSituation : null

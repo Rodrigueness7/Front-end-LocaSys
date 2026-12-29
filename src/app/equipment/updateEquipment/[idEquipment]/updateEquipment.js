@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation"
 import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import SortItem from "@/utils/sortItem"
-import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
+import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
 export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sector, dataBranch, dataSector, dataSupplier, token, idEquipment, dataTypeEquipment, dataAllEquipment, numberValue, dataSituation }) {
@@ -170,8 +170,8 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     
             let branchesInSector = sector ? dataSector.filter(item => item.sector === sector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
             let sectorInBranch = branch ?  dataSector.filter(item => item['Branch'].branch === branch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-            let userInSector = sector ? usersInSector(dataUser, dataUser_sector, sector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-            let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, username).sort(sortOptions) : null
+            let userInSector = sector ? usersInSector(dataUser, dataUser_sector, dataSector, sector, branch).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+            let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, dataSector, username, branch).sort(sortOptions) : null
     
             return{branchesInSector, userInSector, sectorInBranch, sectorInUser}
            
@@ -182,7 +182,14 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     const updateEquipment = async (e) => {
         e.preventDefault()
         const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = sector === '' ? null : dataSector.find(item => item.sector === sector).idSector
+        const idSector = sector === '' ? null : findSector(dataSector, sector, branch)?.idSector
+
+        if (idSector === undefined && !checked) {
+            setResult({ error: 'Setor não encontrado nessa filial. Selecione a filial e o setor novamente' })
+            setIsModalOpen(true)
+            return
+        }
+
         const idBranch = dataBranch.find(item => item.branch === branch).idBranch
         const idSupplier = dataSupplier.find(item => item.supplier === supplier).idSupplier
         const idTypeEquipment = dataTypeEquipment.find(item => item.typeEquipment === type).idTypeEquipment
@@ -237,7 +244,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
 
     const returnEquipment = async () => {
         const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = sector === '' ? null : dataSector.find(item => item.sector === sector).idSector
+        const idSector = dataEquipment['Sector']?.idSector ?? null
         const idBranch = dataBranch.find(item => item.branch === branch).idBranch
      
         const data = {
@@ -269,17 +276,17 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
 
     const reactivate = async () => {
         const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = sector === '' ? null : dataSector.find(item => item.sector === sector).idSector
+        const idSector = dataEquipment['Sector']?.idSector ?? null
         const idBranch = dataBranch.find(item => item.branch === branch).idBranch
      
 
-        let dataEquipment = {
+        const reactivation = {
             returnDate: null,
             entryDate: entryDate,
             idSituation: 4
         }
         
-         await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/reactivateEquipment/${idEquipment}`, dataEquipment, token, setResult)
+         await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/reactivateEquipment/${idEquipment}`, reactivation, token, setResult)
          setIsModalOpen(true)  
 
 
