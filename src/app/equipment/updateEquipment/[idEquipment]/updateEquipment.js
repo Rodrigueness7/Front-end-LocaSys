@@ -40,6 +40,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     const [result, setResult] = useState('')
     const [checked, setChecked] = useState(dataEquipment['Situation'].idSituation == 2 ? true : false)
     const [replaceEquipment, setReplaceEquipment] = useState('')
+    const [reactivationBranch, setReactivationBranch] = useState(dataEquipment['Branch'].branch)
    
 
     const changeCodProd = (e) => {
@@ -102,6 +103,10 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
 
     const changeEntryDate = (e) => {
         setEntryDate(e.target.value)
+    }
+
+    const changeReactivationBranch = (e) => {
+        setReactivationBranch(e.target.value)
     }
 
     const changeReturnDate = (e) => {
@@ -287,12 +292,18 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     }
 
     const reactivate = async () => {
-        const idBranch = dataEquipment['Branch'].idBranch
-     
+        const idBranch = dataBranch.find(item => item.branch === reactivationBranch)?.idBranch
+
+        if (!idBranch || !entryDate) {
+            setResult({ error: 'Informe a data de reativação e a filial' })
+            setIsModalOpen(true)
+            return
+        }
 
         const reactivation = {
             returnDate: null,
             entryDate: entryDate,
+            idBranch: idBranch,
             idSituation: 4,
             updatedAt: dataEquipment.updatedAt
         }
@@ -422,6 +433,7 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
                     <Modal classFirstDivButton={'flex items-start mb-8 lg:px-2 sm:px-0'} classFirstButton={"p-2 bg-indigo-500 rounded-lg text-white"} FirstButton={'Reativar'} classCloseModal={'fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50'} classDivChildren={'bg-white rounded-lg shadow-lg w-96 p-6'} classDivButton={'flex justify-end mt-6'} classSecondButton={'px-4 py-2 text-gray-600 bg-gray-200 rounded hover:bg-gray-300'} secondButton={'Fechar'} Children={
                     <div>
                         <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={'Data Reativação'} type={'date'} name={'entryDate'} value={entryDate} onchange={changeEntryDate}></InputForm>
+                        <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={'Filial'} name={'reactivationBranch'} datas={listBranch} value={reactivationBranch} onchange={changeReactivationBranch}></InputSelect>
                         <MessageModal isOpen={isModalOpen} onClose={handleCloseModal} message={result.error ? result.error : result.success} icone={
                             result?.error ? (<FaTimesCircle className="text-red-500 w-24 h-24 mx-auto mb-4 rounded-full" />) : (
                                 <FaCheckCircle className="text-green-500 w-24 h-24 mx-auto mb-4 rounded-full" />
