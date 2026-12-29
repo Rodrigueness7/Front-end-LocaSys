@@ -135,3 +135,15 @@ test('dias cobrados: entrada e devolução no mesmo mês e entrada no último di
     assert.equal(chargedDays({ entryDate: '2026-04-30', returnDate: null }, '2026-04-30'), 0)
     assert.equal(chargedDays({ entryDate: '2020-01-01', returnDate: null }, '2026-04-30'), 30)
 })
+
+test('devolvido antes do período e ainda cobrado aparece como cobrança errada, com esperado zero', () => {
+    const histories = [
+        history(600, 60), history(600, 60, { returnDate: '2026-01-20T00:00:00.000Z', createdAt: '2026-01-20T15:00:00.000Z' }),
+        history(100, 10)
+    ]
+    const data = report([rental(600, 60, FEV), rental(100, 10, FEV), rental(900, 5, FEV)], histories, FEV)
+
+    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.valueKm, row.expected, row.returnDate]), [[600, 60, 0, '20/01/2026']])
+    // Toda linha da planilha está em um, e só um, dos três resultados
+    assert.equal(data.comparative.length, data.equalValue.length + data.divergentValue.length + data.divergentRental.length)
+})

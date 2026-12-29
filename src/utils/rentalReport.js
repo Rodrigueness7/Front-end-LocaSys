@@ -92,10 +92,11 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
     const inUseByCode = byCode(inUse)
     const rentalCodes = new Set(rentals.map(item => Number(item.codProd)))
 
-    // O crédito pode vir na planilha seguinte, quando o equipamento já não estava mais com a empresa
-    const compared = (item) => inUseByCode.get(Number(item.codProd))
-        ?? (Number(item.value) < 0 ? localByCode.get(Number(item.codProd)) : undefined)
-    const expectedOf = (item) => expectedValue(compared(item), day(item.finishPeriod))
+    const compared = (item) => localByCode.get(Number(item.codProd))
+    // Devolvido antes do período não deve ser cobrado, mas o crédito dele pode vir em uma planilha seguinte
+    const expectedOf = (item) => inUseByCode.has(Number(item.codProd)) || Number(item.value) < 0
+        ? expectedValue(compared(item), day(item.finishPeriod))
+        : 0
     const comparable = rentals.filter(compared)
     // Aceita 1 centavo de diferença, por causa do arredondamento da conta proporcional
     const sameValue = (item) => Math.abs(Number(item.value) - expectedOf(item)) < 0.015
@@ -106,7 +107,7 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
     return {
         hasRental: rentals.length > 0,
         // Os que não têm dados no sistema aparecem primeiro
-        comparative: rentals.map(item => rentalRow(item, localByCode.get(Number(item.codProd))))
+        comparative: rentals.map(item => rentalRow(item, compared(item)))
             .sort((a, b) => (a.value !== '') - (b.value !== '')),
         equalValue: comparable.filter(sameValue).map(comparableRow),
         divergentValue: comparable.filter(item => !sameValue(item)).map(comparableRow),
