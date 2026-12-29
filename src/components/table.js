@@ -8,6 +8,9 @@ const ROWS_PER_PAGE = 20
 const cell = 'px-4 py-2 text-[15px] align-middle whitespace-nowrap'
 const pageButton = 'h-10 px-4 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40'
 
+const editButton = 'inline-flex items-center gap-1.5 h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-100'
+const editLabel = <><Icon name="edit" className="w-4 h-4"></Icon>Editar</>
+
 const isEmpty = (value) => value === null || value === undefined || value === ''
 const money = (value) => Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -34,8 +37,8 @@ function Content({ column, row }) {
 //   sub é um segundo campo, mostrado em letra menor embaixo do principal
 // sort: só para a tela que também precisa dos dados ordenados (resultado de orderData). Sem ele, a tabela ordena sozinha
 // onCheckAll: recebe os ids da página e se é para marcar ou desmarcar
-// href: endereço da edição. Sem ele, não há o botão Editar
-export default function Table({ columns, data, id = 'id', index = false, href, checkedRows, onCheck, onCheckAll, sort }) {
+// href: endereço da edição. onEdit: recebe a linha, para editar em uma janela. Sem nenhum dos dois, não há o botão Editar
+export default function Table({ columns, data, id = 'id', index = false, href, onEdit, checkedRows, onCheck, onCheckAll, sort }) {
     const [ownColumn, setOwnColumn] = useState('')
     const [ownDirection, setOwnDirection] = useState('asc')
     const ownSort = orderData(data, ownColumn, ownDirection, setOwnColumn, setOwnDirection)
@@ -79,7 +82,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                                     </button>
                                 </th>
                             ))}
-                            {href && (<th scope="col" className="px-4 py-3.5 text-[13px] font-semibold text-right text-tint-text">Ações</th>)}
+                            {(href || onEdit) && (<th scope="col" className="px-4 py-3.5 text-[13px] font-semibold text-right text-tint-text">Ações</th>)}
                         </tr>
                     </thead>
                     <tbody>
@@ -89,7 +92,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                                 {visible.map(column => (
                                     <td key={column.key} className={`${cell} ${column.isMoney || column.isNumber ? 'text-right tabular-nums' : ''} ${column.isStrong ? 'font-semibold text-slate-900' : ''}`}><Content column={column} row={row}></Content></td>
                                 ))}
-                                {href && (<td className={`${cell} text-right`}><Link href={editUrl(row)} className="inline-flex items-center gap-1.5 h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-100"><Icon name="edit" className="w-4 h-4"></Icon>Editar</Link></td>)}
+                                {(href || onEdit) && (<td className={`${cell} text-right`}>{href ? <Link href={editUrl(row)} className={editButton}>{editLabel}</Link> : <button type="button" onClick={() => onEdit(row)} className={editButton}>{editLabel}</button>}</td>)}
                             </tr>
                         ))}
                     </tbody>

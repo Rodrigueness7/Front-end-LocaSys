@@ -1,7 +1,10 @@
 'use client'
-import { Card, ListPage, NewLink } from "@/components/listPage"
+import { ActionButton, Card, ListPage } from "@/components/listPage"
 import Table from "@/components/table"
 import usePermission from "@/components/usePermission"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import TypeDialog from "./typeDialog"
 
 const columns = [
     { key: 'Tipo', isStrong: true },
@@ -9,14 +12,18 @@ const columns = [
     { key: 'Aluguel por mês', isMoney: true }
 ]
 
-export default function TypeEquipmet({tableTypeEquipment}) {
+export default function TypeEquipmet({ tableTypeEquipment, token }) {
+    const router = useRouter()
+    // Tipo aberto na janela. {} é um novo
+    const [editing, setEditing] = useState(null)
     const permission = usePermission()
 
     return (
-        <ListPage title="Tipos de equipamento" actions={permission.includes(49) && (<NewLink href="/typeEquipment/registerTypeEquipment">Novo tipo</NewLink>)}>
+        <ListPage title="Tipos de equipamento" actions={permission.includes(49) && (<ActionButton icon="plus" primary={true} onClick={() => setEditing({})}>Novo tipo</ActionButton>)}>
             <Card>
-                <Table columns={columns} data={tableTypeEquipment} href={permission.includes(50) && './typeEquipment/updateTypeEquipment'}></Table>
+                <Table columns={columns} data={tableTypeEquipment} onEdit={permission.includes(50) && setEditing}></Table>
             </Card>
+            {editing && (<TypeDialog type={editing} token={token} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); router.refresh() }}></TypeDialog>)}
         </ListPage>
     )
 }

@@ -1,32 +1,24 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import RegisterProfile from "./registerProfile";
-import fetchData from "../../../utils/fetchData";
-import { jwtDecode } from "jwt-decode";
-
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { jwtDecode } from "jwt-decode"
+import fetchLists from "@/utils/fetchLists"
+import ProfileForm from "../profileForm"
 
 export default async function PageRegisterProfile() {
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = (await cookies()).get('token')?.value
 
-     if (!token) {
+    if (!token) {
         redirect('/login')
     }
 
-    let permissionUser = jwtDecode(token).permission
-    const number = permissionUser.find(number => number == 16)
+    const permission = jwtDecode(token).permission
 
-    const permission = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllPermission`, token)
-
-    if(permission.message) {
-        redirect('/login')
-    }
-
-    if(number == undefined) {
+    if (!permission.includes(16)) {
         redirect('/')
     }
 
-    return (
-        <RegisterProfile token={token} dataPermission={permission}></RegisterProfile>  
-    )
+    const [data] = await fetchLists(['findAllPermission'], token)
+    const permissions = (data ?? []).map(item => ({ id: item.idPermission, section: item.section, permission: item.permission, allow: false }))
+
+    return <ProfileForm permissions={permissions} token={token}></ProfileForm>
 }

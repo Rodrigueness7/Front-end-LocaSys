@@ -9,7 +9,6 @@ import addData from "@/utils/addData"
 import { lastPeriodByBranch, nextPeriod, periodLabel } from "@/utils/importedPeriods"
 import SortItem from "@/utils/sortItem"
 import { useState } from "react"
-import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
 const api = `http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001`
 const labelClass = "block text-sm font-medium text-gray-700"
@@ -197,11 +196,7 @@ export default function RentalFile({ token, branch, periods, onChange }) {
                 </FormModal>
             )}
 
-            <MessageModal isOpen={result !== null} onClose={closeMessage} message={result?.error ?? result?.success} icone={
-                result?.error ? (<FaTimesCircle className="text-red-500 w-24 h-24 mx-auto mb-4 rounded-full" />) : (
-                    <FaCheckCircle className="text-green-500 w-24 h-24 mx-auto mb-4 rounded-full" />
-                )
-            }></MessageModal>
+            <MessageModal result={result} onClose={closeMessage}></MessageModal>
         </>
     )
 }

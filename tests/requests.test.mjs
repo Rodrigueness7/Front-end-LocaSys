@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import addData from '../src/utils/addData.js'
 import updateData from '../src/utils/updateData.js'
 import deleteData from '../src/utils/deleteData.js'
-import inactivateData from '../src/utils/inactivateData.js'
 import fetchData from '../src/utils/fetchData.js'
 
 afterEach(() => mock.restoreAll())
@@ -14,7 +13,6 @@ const answer = (body) => mock.method(globalThis, 'fetch', async () => ({ json: a
 const requests = [
     ['addData', 'POST', (result) => addData(URL, { a: 1 }, 'token', result), { a: 1 }],
     ['updateData', 'PUT', (result) => updateData(URL, { a: 1 }, 'token', result), { a: 1 }],
-    ['inactivateData', 'PUT', (result) => inactivateData(URL, { a: 1 }, 'token', result), { a: 1 }],
     ['deleteData', 'DELETE', (result) => deleteData(URL, 'token', result), undefined]
 ]
 

@@ -6,6 +6,7 @@ import Link from "next/link"
 
 const button = 'inline-flex items-center gap-2 h-11 px-4 rounded-lg text-[15px] font-semibold'
 export const primaryButton = `${button} bg-indigo-600 text-white hover:bg-indigo-700`
+export const dangerButton = `${button} bg-red-700 text-white hover:bg-red-800`
 export const secondaryButton = `${button} bg-white border border-slate-300 text-slate-700 hover:bg-slate-50`
 
 const iconClass = 'w-[18px] h-[18px]'

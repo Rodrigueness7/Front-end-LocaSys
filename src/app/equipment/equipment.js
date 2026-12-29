@@ -15,7 +15,6 @@ import updateData from "@/utils/updateData"
 import { enabledChoice, equipmentLabel, selectedRows, transferData } from "@/utils/batchTransfer"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 import { useMemo, useState } from "react"
-import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
 const columns = [
     { key: 'Código', isStrong: true, empty: 'Sem código' },
@@ -206,7 +205,7 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
 
         setResult(failures.length > 0
             ? { error: `${failures.length} de ${results.length} equipamentos não foram atualizados: ${failures[0].error}` }
-            : results[0])
+            : { success: 'Equipamentos alterados com sucesso' })
         setIsModalOpen(true)
     }
 
@@ -243,11 +242,7 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
                                 <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block min-w-[160px] max-w-[160px] px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Situação'} name={'situation'} datas={situation} value={listSituation} onchange={changeListSituation} required={false} disabled={enable == false}></InputSelect>
                                 <button className="p-2 bg-indigo-500 rounded-lg text-white absolute left-0 bottom-0 w-36 " type="submit">Alterar</button>
                             </form>
-                            <MessageModal isOpen={isModalOpen} onClose={handleCloseModal} message={result.error ? result.error : result.success} icone={
-                                result?.error ? (<FaTimesCircle className="text-red-500 w-24 h-24 mx-auto mb-4 rounded-full" />) : (
-                                    <FaCheckCircle className="text-green-500 w-24 h-24 mx-auto mb-4 rounded-full" />
-                                )
-                            }></MessageModal>
+                            <MessageModal result={isModalOpen ? result : null} onClose={handleCloseModal}></MessageModal>
                         </div>
                     </div>
                 }</FormModal>) : null}

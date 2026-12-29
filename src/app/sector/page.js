@@ -28,7 +28,7 @@ export default async function PageSector() {
         redirect('/')
     }
 
-    const [equipments, users, usersSectors] = await fetchLists(['findAllEquipment', 'findAllUser', 'findAllUser_sector'], token)
+    const [equipments, users, usersSectors, branches] = await fetchLists(['findAllEquipment', 'findAllUser', 'findAllUser_sector', 'findAllBranch'], token)
     const equipmentsOf = countBy(inCirculation(equipments), item => item['Sector']?.idSector)
     // O vínculo continua gravado depois que o usuário é deletado, então conta só quem está na lista de usuários
     const activeUsers = users && new Set(users.map(item => item.idUser))
@@ -37,6 +37,7 @@ export default async function PageSector() {
     let formatedSector = sector.map((item) => {
             let dataTable = {
                 ['id'] : item.idSector,
+                idBranch : item['Branch'].idBranch,
                 ['Setor'] : item.sector,
                 ['Filial'] : item['Branch'].branch,
                 ['Usuários'] : usersOf(item.idSector),
@@ -46,6 +47,6 @@ export default async function PageSector() {
         })
 
     return (
-        <Sector tableSector={formatedSector}></Sector>
+        <Sector tableSector={formatedSector} branches={branches ?? []} token={token}></Sector>
     )
 }

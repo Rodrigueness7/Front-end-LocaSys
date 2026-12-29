@@ -50,7 +50,7 @@ export default async function PageTypeEquipment() {
     })
 
     return (
-      <TypeEquipmet tableTypeEquipment ={formatDataTyeEquipmet}></TypeEquipmet>
+      <TypeEquipmet tableTypeEquipment={formatDataTyeEquipmet} token={token}></TypeEquipmet>
    
         
     )

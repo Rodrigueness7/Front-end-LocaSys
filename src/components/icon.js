@@ -15,6 +15,13 @@ const paths = {
     upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path>,
     trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path>,
     swap: <path d="M4 8h14l-4-4M20 16H6l4 4"></path>,
+    check: <path d="M5 12.500l4.500 4.500L19 7.500"></path>,
+    place: <><path d="M12 21s7-6.200 7-11.500a7 7 0 00-14 0C5 14.800 12 21 12 21z"></path><circle cx="12" cy="9.500" r="2.500"></circle></>,
+    person: <><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.500-6 8-6s8 2 8 6"></path></>,
+    key: <><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3"></path></>,
+    truck: <><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"></path><circle cx="7" cy="18" r="1.800"></circle><circle cx="17" cy="18" r="1.800"></circle></>,
+    shield: <><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></>,
+    back: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"></path>,
     exit: <path d="M9 4H4v16h5M14 8l4 4-4 4M18 12H9"></path>
 }
 
