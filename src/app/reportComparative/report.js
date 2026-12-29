@@ -4,14 +4,16 @@ import InputSelect from "@/components/InputSelect";
 import Table from "@/components/table";
 import orderData from "@/utils/orderData";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import rentalReportOptions from "@/utils/rentalReportOptions";
 import { rentalReport } from "@/utils/rentalReport";
+import { importedPeriods, isNextMissing, lastPeriodByBranch, periodLabel } from "@/utils/importedPeriods";
+import RentalFile from "./rentalFile";
 
 const columns = ['Código', 'Equipamento', 'Valor K&M', 'Valor Esperado', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']
 const money = (value) => value === '' ? '' : Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export default function Report({ equipmentHistory, equipmentRental, branch }) {
+export default function Report({ equipmentHistory, equipmentRental, branch, token }) {
 
     const listBranch = branch.map(item => item.branch)
     const router = useRouter()
@@ -28,16 +30,13 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
     const [sortDirectionState, setSortDirectionState] = useState('asc')
 
 
-    const period = Object.values(equipmentRental.reduce((acc, item) => {
-        const branch = item['Branch'].branch
+    const periods = useMemo(() => importedPeriods(equipmentRental), [equipmentRental])
+    const lastPeriods = lastPeriodByBranch(periods).filter(item => listBranch.includes(item.branch))
 
-        if (!acc[branch] || item.idEquipmentRental > acc[branch].idEquipmentRental) {
-            acc[branch] = item
-        }
-        return acc;
-    }, {})
-    )
-
+    // Depois de importar ou excluir, o resultado da busca anterior não vale mais
+    useEffect(() => {
+        setReports(null)
+    }, [equipmentRental])
 
     if (equipmentRental.message) {
         router.push('/login')
@@ -66,20 +65,18 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
 
 
-    const search = (e) => {
-        e.preventDefault()
-
-        if (!equipmentRental.some(item => item['Branch'].branch === branchSelected)) {
+    const search = (filters) => {
+        if (!equipmentRental.some(item => item['Branch'].branch === filters.branch)) {
             return alert('Não existe relátorio para essa Filial')
         }
 
-        const headquarter = branch.find(item => item.branch === branchSelected).headquarter
+        const headquarter = branch.find(item => item.branch === filters.branch).headquarter
         const data = rentalReport({
             equipmentRental,
             equipmentHistory,
-            initPeriod,
-            finishPeriod,
-            isSelectedPlace: (place) => isCheked ? place.headquarter === headquarter : place.branch === branchSelected
+            initPeriod: filters.initPeriod,
+            finishPeriod: filters.finishPeriod,
+            isSelectedPlace: (place) => filters.byHeadquarter ? place.headquarter === headquarter : place.branch === filters.branch
         })
 
         if (!data.hasRental) {
@@ -89,6 +86,19 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
         setReports(data)
     }
 
+    const handleSearch = (e) => {
+        e.preventDefault()
+        search({ branch: branchSelected, initPeriod, finishPeriod, byHeadquarter: isCheked })
+    }
+
+    // O cartão da filial já preenche os campos e busca a última planilha dela
+    const searchLastPeriod = (item) => {
+        setBranchSelected(item.branch)
+        setInitPeriod(item.initPeriod)
+        setFinishPeriod(item.finishPeriod)
+        setIsChecked(false)
+        search({ ...item, byHeadquarter: false })
+    }
 
     const formatedData = dataReport.map(item => {
         return {
@@ -139,20 +149,31 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
     return (
         <div className=" bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full">
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 w-full ">
-                <div className="flex flex-col items-start gap-4">
-                    <h1 className="text-2xl font-bold text-black">Conferência da cobrança K&M</h1>
-                    <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-                </div>
-                {period.length > 0 && (
-                    <div className="flex flex-col bg-indigo-400 text-white p-5 rounded-lg">
-                        {period.map(i => (
-                            <div key={i.idEquipmentRental} >{`Última importação Filial ${i['Branch'].branch}: ${new Date(i.initPeriod).toLocaleDateString('pt-br', { timeZone: 'UTC' })} à ${new Date(i.finishPeriod).toLocaleDateString('pt-br', { timeZone: 'UTC' })} `}</div>
-                        ))}
+            {lastPeriods.length > 0 && (
+                <section className="ml-8 mb-6">
+                    <h2 className="mb-2 text-sm font-bold text-gray-700">Última planilha importada</h2>
+                    <div className="flex flex-wrap gap-3">
+                        {lastPeriods.map(item => {
+                            const isMissing = isNextMissing(item.finishPeriod)
+                            return (
+                                <button key={item.idBranch} type="button" title="Buscar essa planilha" onClick={() => searchLastPeriod(item)} className={`flex flex-col items-start gap-1 px-4 py-2 bg-white border rounded-lg text-left text-black hover:border-indigo-500 ${isMissing ? 'border-amber-600' : 'border-gray-300'}`}>
+                                    <span className="font-bold">{item.branch}</span>
+                                    <span className="text-sm">{periodLabel(item)}</span>
+                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${isMissing ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>{isMissing ? 'Falta importar o mês seguinte' : 'Em dia'}</span>
+                                </button>
+                            )
+                        })}
                     </div>
-                )}
+                </section>
+            )}
+            <div className="ml-8 mb-6 flex flex-wrap justify-between items-center gap-4">
+                <h1 className="text-2xl font-bold text-black">Conferência da cobrança K&M</h1>
+                <div className="flex flex-wrap gap-3">
+                    <RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile>
+                    <button type="button" className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
+                </div>
             </div>
-            <form className="ml-8 flex relative" onSubmit={search}>
+            <form className="ml-8 flex relative" onSubmit={handleSearch}>
                 <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data inicial'} type={'date'} name={'initPeriod'} value={initPeriod} onchange={changeInitPeriod} required={true}></InputForm>
                 <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data final'} type={'date'} name={'finshPeriod'} value={finishPeriod} onchange={changeFinishPeriod} required={true}></InputForm>
                 <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></InputSelect>

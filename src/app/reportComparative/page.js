@@ -26,7 +26,7 @@ export default async function PageReport() {
 
 
     return(
-        <Report equipmentHistory={dataEquipmentHistory} equipmentRental={dataEquipmentRental} branch={dataBranch}></Report>
+        <Report equipmentHistory={dataEquipmentHistory} equipmentRental={dataEquipmentRental} branch={dataBranch} token={token}></Report>
            
     )
 

@@ -15,9 +15,7 @@ export default function AppWrapper({ children }) {
     }, [])
     const token = getCookie("token");
     const [branch, setBranch] = useState([]);
-    const [equipmentRental, setEquipmentRental] = useState([])
     const [isClient, setIsClient] = useState(false);
-    const [rentalVersion, setRentalVersion] = useState(0)
 
     useEffect(() => {
         setIsClient(true);
@@ -34,26 +32,15 @@ export default function AppWrapper({ children }) {
                 }
             }
 
-            async function fetchEquipmentRental() {
-                try {
-                   const data = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipmentRental`, token);
-                   setEquipmentRental(Array.isArray(data) ? data : [])
-                } catch (error) {
-                    console.error("Erro ao buscar branches:", error);
-                }
-            }
-
             fetchBranches();
-            fetchEquipmentRental()
-
         }
-    }, [pathname, hideMenuRoutes, token, isClient, rentalVersion]);
+    }, [pathname, hideMenuRoutes, token, isClient]);
 
     const shouldHideMenu = hideMenuRoutes.includes(pathname);
     
     return (
         <div className="flex">
-            {!shouldHideMenu && <Menu token={token} dataBranch={branch} dataEquipmentRental={equipmentRental} onRentalChange={() => setRentalVersion(prev => prev + 1)} />}
+            {!shouldHideMenu && <Menu dataBranch={branch} />}
             {children}
         </div> 
     )
