@@ -314,9 +314,9 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataBranch, d
         setIsModalOpen(true)
     }
 
-    const replace = () => {
-        const idUser = username === '' ? null : dataUser.find(item => item.username === username).idUser
-        const idSector = sector === '' ? null : dataSector.find(item => item.sector === sector).idSector
+    const replace = async () => {
+        const idUser = dataEquipment['User']?.idUser ?? null
+        const idSector = dataEquipment['Sector']?.idSector ?? null
        
         const findEquipment = dataAllEquipment.find(item => item.codProd == replaceEquipment) === undefined ? null : dataAllEquipment.find(item => item.codProd == replaceEquipment)
 
@@ -354,8 +354,8 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataBranch, d
             idTypeEquipment: dataEquipment['TypeEquipment'].idTypeEquipment,
             value: dataEquipment.value,
             idBranch: dataEquipment['Branch'].idBranch,
-            idUser: findEquipment['User'] == null ? null : dataEquipment['User'].idUser,
-            idSector: findEquipment['Sector'] == null ? null : dataEquipment['Sector'].idSector,
+            idUser: findEquipment['User']?.idUser ?? null,
+            idSector: findEquipment['Sector']?.idSector ?? null,
             idSupplier: dataEquipment['Supplier'].idSupplier,
             entryDate: dataEquipment.entryDate,
             idSituation: findEquipment['Situation'].idSituation
@@ -375,8 +375,8 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataBranch, d
         {   idEquipmentHistory: 0,
             idEquipment: dataEquipment.idEquipment, 
             reason: null,
-            idUser: findEquipment['User'] == null ? null : dataEquipment['User'].idUser,
-            idSector: findEquipment['Sector'] == null ? null : dataEquipment['Sector'].idSector,
+            idUser: findEquipment['User']?.idUser ?? null,
+            idSector: findEquipment['Sector']?.idSector ?? null,
             idBranch: dataEquipment['Branch'].idBranch,
             value: dataEquipment.value,
             entryDate: dataEquipment.entryDate,
@@ -385,14 +385,27 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataBranch, d
 
         
 
-            data.map(async (item) => {
-                await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateEquipment/${item.idEquipment}`, item, token, setResult)
-            })
-            
-            dataEquipmentHistory.map(async (item) => {  
-                    await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addEquipmentHistory`, item, token, setResult)
-            })
-                setIsModalOpen(true)
+        const showError = (error) => {
+            setResult({ error })
+            setIsModalOpen(true)
+        }
+
+        // Em sequência, começando pelo equipamento aberto (pode não ter código e ser recusado pela API):
+        // se a primeira atualização falhar, a segunda não é feita
+        for (const item of [data[1], data[0]]) {
+            let itemResult
+            await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateEquipment/${item.idEquipment}`, item, token, (value) => { itemResult = value })
+            if (itemResult.error) return showError(itemResult.error)
+        }
+
+        for (const item of dataEquipmentHistory) {
+            let itemResult
+            await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addEquipmentHistory`, item, token, (value) => { itemResult = value })
+            if (itemResult.error) return showError(`Equipamentos substituídos, mas o histórico não foi gravado: ${itemResult.error}`)
+        }
+
+        setResult({ success: 'Equipamentos substituídos com sucesso' })
+        setIsModalOpen(true)
     }
 
     return (
