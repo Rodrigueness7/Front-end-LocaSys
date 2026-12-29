@@ -13,13 +13,14 @@ import { useEffect, useState } from "react";
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
 
 
-export default function Menu({ token, dataBranch, dataEquipmentRental }) {
+export default function Menu({ token, dataBranch, dataEquipmentRental, onRentalChange }) {
 
 
     const listBranch = Array.isArray(dataBranch) ? SortItem(dataBranch, 'branch').map(item => item.branch) : [];
     const router = useRouter()
     const [show, setShow] = useState(false)
     const [file, setFile] = useState(null)
+    const [fileInputKey, setFileInputKey] = useState(0)
     const [result, setResult] = useState('')
     const [cellInit, setCellInit] = useState('')
     const [cellFinish, setCellFinish] = useState('')
@@ -124,19 +125,42 @@ export default function Menu({ token, dataBranch, dataEquipmentRental }) {
 
     }
 
-    const handleSubmit = async (event) => {
-        event.preventDefault();
+    // Envia o arquivo e devolve o erro, se houver
+    const uploadFile = async () => {
         const formData = new FormData();
         formData.append('file', file);
 
+        try {
+            const response = await fetch(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/uploadFile`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': token
+                },
+                body: formData
+            })
+            const body = await response.json()
+            return response.ok ? null : body.errorMessage ?? body.message ?? 'Não foi possível enviar o arquivo'
+        } catch {
+            return 'Não foi possível enviar o arquivo. Se ele foi alterado depois de escolhido, selecione-o de novo'
+        }
+    }
 
-        await fetch(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/uploadFile`, {
-            method: 'POST',
-            headers: {
-                'Authorization': token
-            },
-            body: formData
-        })
+    // Um novo key recria o campo de arquivo vazio, para a próxima importação não reaproveitar o anterior
+    const clearFile = () => {
+        setFile(null)
+        setFileInputKey(prev => prev + 1)
+    }
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        const uploadError = await uploadFile()
+        clearFile()
+
+        if (uploadError) {
+            setResult({ error: uploadError })
+            setIsModalOpen(true)
+            return
+        }
 
         const idBranch = dataBranch.find(item => item.branch === branch).idBranch
 
@@ -149,6 +173,7 @@ export default function Menu({ token, dataBranch, dataEquipmentRental }) {
         }
 
         await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addEquipmentRental`, data, token, setResult)
+        onRentalChange()
         setCellInit('')
         setCellFinish('')
         setInitPeriod('')
@@ -180,6 +205,7 @@ export default function Menu({ token, dataBranch, dataEquipmentRental }) {
             res => {
                 if (res.successMessage) {
                     setResult({ success: res.successMessage })
+                    onRentalChange()
                 } else {
                     setResult({ error: res.errorMessage })
                 }
@@ -306,7 +332,7 @@ export default function Menu({ token, dataBranch, dataEquipmentRental }) {
                         <h2 className="text-lg text-black font-bold mb-4">Importar</h2>
                         <p className="text-black">Selecione o arquivo para importar.</p>
                         <form encType="multipart/form-data" onSubmit={handleSubmit}>
-                            <input type="file" accept=".xlsx" required onChange={handleFileUpload} className="text-black" />
+                            <input key={fileInputKey} type="file" accept=".xlsx" required onChange={handleFileUpload} className="text-black" />
                             <div className="mt-5 flex justify-items">
                                 <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Celula Inicial"} name={"cell1"} type={'text'} value={cellInit} onchange={changeCellInit} required={true} placeholder={"D16"}></InputForm>
                                 <InputForm classNameLabe={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={"Celula Final"} name={"cell2"} type={'text'} value={cellFinish} onchange={changeCellFinish} required={true} placeholder={"AS243"}></InputForm>

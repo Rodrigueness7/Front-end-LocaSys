@@ -6,6 +6,7 @@ import orderData from "@/utils/orderData";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import optionsReport from "@/utils/optionsReport";
+import { rentalReport } from "@/utils/rentalReport";
 
 export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
@@ -63,224 +64,27 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
     const search = (e) => {
         e.preventDefault()
 
-        const rentalByCodProdValue = new Set(equipmentRental.map(item => `${item.codProd}-${item.value}`))
-        const rentalCodProds = new Set(equipmentRental.map(item => item.codProd));
-
-        const formatDate = (date) => {
-            return new Date(date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+        if (!equipmentRental.some(item => item['Branch'].branch === branchSelected)) {
+            return alert('Não existe relátorio para essa Filial')
         }
 
-        const hasBranchSelect = equipmentRental.some(item => item['Branch'].branch === branchSelected)
-
-        if (!hasBranchSelect) {
-            return (
-                alert('Não existe relátorio para essa Filial')
-            )
-
-        }
-
-        if (!hasBranchSelect && isCheked) {
-            return (
-                alert('Selecione uma filial para buscar pela matriz')
-            )
-        }
-
-        const isPeriodValid = (item) => {
-            return item.entryDate <= finishPeriod && (item.returnDate == null || item.returnDate >= initPeriod)
-        }
-
-        const headquarter = hasBranchSelect ? branch.find(item => item.branch == branchSelected).headquarter : ''
-
-        const locationMatch = (items) => {
-            if (isCheked) {
-                return items['Branch'].headquarter === headquarter
-            }
-
-            return items['Branch'].branch === branchSelected
-        }
-
-        const maxIdHistory = Object.values(equipmentHistory.reduce((maxId, item) => {
-            if (item['Equipment'] && item['Equipment'].codProd) {
-                const codProd = item['Equipment'].codProd
-                if (!maxId[codProd] || item.idEquipmentHistory > maxId[codProd].idEquipmentHistory) {
-                    maxId[codProd] = item
-                }
-            }
-            return maxId
-        }, {})
-        )
-
-
-
-        const filterEquipmentHistory = equipmentHistory.filter(item => rentalByCodProdValue.has(`${item['Equipment'].codProd}-${item.value}`) && isPeriodValid(item) && locationMatch(item))
-        const filterEquimentHistoryDiverget = equipmentHistory.filter(item => !rentalCodProds.has(item.Equipment.codProd) && isPeriodValid(item) && locationMatch(item));
-
-
-
-        const equipmentRentalDiverget = equipmentRental.filter(items => !equipmentHistory.some(itens => itens['Equipment'].codProd === items.codProd) && items.initPeriod.slice(0, 10) === initPeriod && items.finishPeriod.slice(0, 10) === finishPeriod && locationMatch(items)).map(item => {
-            return {
-                id: item.idEquipmentRental,
-                codProd: item.codProd,
-                equipment: item.description,
-                valueKm: item.value,
-                value: '',
-                branch: '',
-                entryDateKM: item.init == null ? '' : formatDate(item.init),
-                entryDate: '',
-                returnDateKM: item.finish == null ? '' : formatDate(item.finish),
-                returnDate: '',
-                user: '',
-                sector: ''
-            }
-
+        const headquarter = branch.find(item => item.branch === branchSelected).headquarter
+        const data = rentalReport({
+            equipmentRental,
+            equipmentHistory,
+            initPeriod,
+            finishPeriod,
+            isSelectedPlace: (place) => isCheked ? place.headquarter === headquarter : place.branch === branchSelected
         })
 
-
-        const divergentLocalEquipment = filterEquimentHistoryDiverget.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: '',
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: '',
-                    entryDate: items.entryDate == null ? '' : formatDate(items.entryDate),
-                    returnDateKM: '',
-                    returnDate: items.returnDate == null ? '' : formatDate(items.returnDate),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-                }
-            }
-        })
-
-        const filterDivergentLocalEquipment = divergentLocalEquipment.filter(item => item != undefined)
-
-
-        const comparativeEquipment = equipmentRental.filter(item => item.initPeriod.slice(0, 10) <= finishPeriod && item.finishPeriod.slice(0, 10) >= initPeriod && (item.returnDate == null || item.returnDate >= initPeriod) && locationMatch(item)).map(item => {
-            const equipment = maxIdHistory.find(history => history.Equipment.codProd === item.codProd && (isCheked ? history.Branch.headquarter === headquarter : history.Branch.branch === branchSelected))
-
-            return {
-                id: item.idEquipmentRental,
-                codProd: item.codProd,
-                equipment: item.description,
-                valueKm: item.value,
-                value: equipment?.value ?? '',
-                branch: equipment?.Branch.branch ?? '',
-                entryDateKM: item.init ? formatDate(item.init) : '',
-                entryDate: equipment?.entryDate ? formatDate(equipment.entryDate) : '',
-                returnDateKM: item.finish ? formatDate(item.finish) : '',
-                returnDate: equipment?.returnDate ? formatDate(equipment.returnDate) : '',
-                user: equipment?.User?.username ?? '',
-                sector: equipment?.Sector?.sector ?? ''
-            }
-        })
-            .sort((a, b) => {
-                const hasValueA = a.value != null && a.value !== ''
-                const hasValueB = b.value != null && b.value !== ''
-
-                if (hasValueA && !hasValueB) return 1
-                if (!hasValueA && hasValueB) return -1
-                return 0
-            })
-
-        const comparativeValue = filterEquipmentHistory.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).value,
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).init == null ? '' : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).init).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    entryDate: items.entryDate == null ? '' : new Date(items.entryDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDateKM: equipmentRental.some(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).finish == false ? "" : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).finish).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDate: items.returnDate == null ? "" : formatDate(items.returnDate),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-                }
-            }
-        })
-
-        const comparativeValueFiltered = comparativeValue.filter(item => item != undefined)
-
-
-        const filterDivergetValue = equipmentHistory.filter(items => equipmentRental.some(itens => itens.value != items.value && itens.codProd == items['Equipment'].codProd && isPeriodValid(items) && locationMatch(items)))
-
-        const divergetValue = filterDivergetValue.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).value,
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).init == null ? null : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).init).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    entryDate: items.entryDate == null ? '' : new Date(items.entryDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value != items.value).finish == null ? null : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value != items.value).finish).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDate: items.returnDate == null ? "" : new Date(items.returnDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-
-                }
-            }
-        })
-        const divergetValueFiltered = divergetValue.filter(item => item != undefined)
-
-
-        let findInitPeriod = equipmentRental.filter(item => item.initPeriod.slice(0, 10) === initPeriod)
-        let findFinishPeriod = equipmentRental.filter(item => item.finishPeriod.slice(0, 10) === finishPeriod)
-
-
-
-        if (findInitPeriod.length == 0 || findFinishPeriod.length == 0) {
-            return (
-                alert('Não há dados para esse periodo')
-            )
+        if (!data.hasRental) {
+            return alert('Não há dados para esse periodo')
         }
 
-
-        switch (report) {
-            case optionsReport[0]:
-                setDataReport(comparativeEquipment)
-                setShowTable(true)
-                break;
-
-            case optionsReport[1]:
-                setDataReport(comparativeValueFiltered)
-                setShowTable(true)
-                break;
-
-            case optionsReport[2]:
-                setDataReport(divergetValueFiltered)
-                setShowTable(true)
-                break;
-
-            case optionsReport[3]:
-                setDataReport(filterDivergentLocalEquipment)
-                setShowTable(true)
-                break;
-
-            case optionsReport[4]:
-                setDataReport(equipmentRentalDiverget)
-                setShowTable(true)
-                break;
-
-            default:
-                setDataReport([])
-                setShowTable(false)
-                break;
-        }
-
+        // Na mesma ordem de optionsReport
+        const reports = [data.comparative, data.equalValue, data.divergentValue, data.divergentLocal, data.divergentRental]
+        setDataReport(reports[optionsReport.indexOf(report)] ?? [])
+        setShowTable(true)
     }
 
 

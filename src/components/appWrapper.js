@@ -17,6 +17,7 @@ export default function AppWrapper({ children }) {
     const [branch, setBranch] = useState([]);
     const [equipmentRental, setEquipmentRental] = useState([])
     const [isClient, setIsClient] = useState(false);
+    const [rentalVersion, setRentalVersion] = useState(0)
 
     useEffect(() => {
         setIsClient(true);
@@ -46,13 +47,13 @@ export default function AppWrapper({ children }) {
             fetchEquipmentRental()
 
         }
-    }, [pathname, hideMenuRoutes, token, isClient]);
+    }, [pathname, hideMenuRoutes, token, isClient, rentalVersion]);
 
     const shouldHideMenu = hideMenuRoutes.includes(pathname);
     
     return (
         <div className="flex">
-            {!shouldHideMenu && <Menu token={token} dataBranch={branch} dataEquipmentRental={equipmentRental} />}
+            {!shouldHideMenu && <Menu token={token} dataBranch={branch} dataEquipmentRental={equipmentRental} onRentalChange={() => setRentalVersion(prev => prev + 1)} />}
             {children}
         </div> 
     )
