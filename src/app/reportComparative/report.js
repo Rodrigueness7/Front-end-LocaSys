@@ -4,7 +4,7 @@ import InputSelect from "@/components/InputSelect";
 import Table from "@/components/table";
 import orderData from "@/utils/orderData";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import optionsReport from "@/utils/optionsReport";
 import { rentalReport } from "@/utils/rentalReport";
 
@@ -14,9 +14,11 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
     const router = useRouter()
     const [initPeriod, setInitPeriod] = useState('')
     const [finishPeriod, setFinishPeriod] = useState('')
-    const [dataReport, setDataReport] = useState([])
-    const [showTable, setShowTable] = useState(false)
+    // Os 5 relatórios da última busca, na mesma ordem de optionsReport. Fica null até a busca ser feita
+    const [reports, setReports] = useState(null)
     const [report, setReport] = useState(optionsReport[0])
+    // A tabela acompanha o relatório escolhido, sem precisar buscar de novo
+    const dataReport = useMemo(() => reports?.[optionsReport.indexOf(report)] ?? [], [reports, report])
     const [branchSelected, setBranchSelected] = useState('')
     const [isCheked, setIsChecked] = useState(false)
     const [sortColumnState, setSortColumnState] = useState('')
@@ -41,10 +43,12 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
     const changeInitPeriod = (e) => {
         setInitPeriod(e.target.value)
+        setReports(null)
     }
 
     const changeFinishPeriod = (e) => {
         setFinishPeriod(e.target.value)
+        setReports(null)
     }
 
     const changeReport = (e) => {
@@ -53,10 +57,12 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
     const changeBranch = (e) => {
         setBranchSelected(e.target.value)
+        setReports(null)
     }
 
     const handleCheckboxChange = (e) => {
         setIsChecked(prev => !prev)
+        setReports(null)
     }
 
 
@@ -81,10 +87,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
             return alert('Não há dados para esse periodo')
         }
 
-        // Na mesma ordem de optionsReport
-        const reports = [data.comparative, data.equalValue, data.divergentValue, data.divergentLocal, data.divergentRental]
-        setDataReport(reports[optionsReport.indexOf(report)] ?? [])
-        setShowTable(true)
+        setReports([data.comparative, data.equalValue, data.divergentValue, data.divergentLocal, data.divergentRental])
     }
 
 
@@ -175,7 +178,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
                     <button type="submit" className="w-full mt-6 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 roundedw-full py-2 px-4 bg-indigo-600 text-white font-semibold rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50 ">Buscar</button>
                 </div>
             </form>
-            {showTable && (
+            {reports && (
                 <>
                     <div className="ml-8 flex-1 h-[65%] overflow-x-auto">
                         <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white sticky top-0 z-10 text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} data={sortedData} attributos={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'#'} bt={'...'} sortColumn={sortColumn} sortDirection={sortDirection} handleSort={handleSort}></Table>
