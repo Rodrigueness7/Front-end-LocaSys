@@ -1,151 +1,49 @@
 'use client'
 
-import Link from "next/link";
-import { redirect, useRouter } from "next/navigation"
-import { useEffect, useState } from "react";
-
+import Icon from "@/components/icon"
+import { visibleItems } from "@/components/menuItems"
+import usePermission from "@/components/usePermission"
+import Link from "next/link"
+import { redirect, usePathname, useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 
 export default function Menu({ dataBranch }) {
-
-
     const router = useRouter()
-    const [showReport, setShowReport] = useState(false)
-    const [permission, setPermission] = useState([])
+    const pathname = usePathname()
+    const permission = usePermission()
     const [username, setUsername] = useState('')
-    const [dataLogin, setDataLogin] = useState('')
-    const [isClosed, setIsClosed] = useState(false)
 
     useEffect(() => {
-        let data = localStorage.getItem('permission')
-        let usernameLocal = localStorage.getItem('username')
-        let dataLogin = localStorage.getItem('data')
-        setUsername(usernameLocal)
-        setDataLogin(dataLogin)
-        setIsClosed(localStorage.getItem('menuClosed') === 'true')
-        if (!data) {
-            return router.push('/login')
-        }
-        let number = data.split(',').map(number => number)
-        setPermission(number)
-
-    }, [router])
+        setUsername(localStorage.getItem('username') ?? '')
+    }, [])
 
     if (dataBranch.message) {
         redirect('/login')
     }
 
-
     const handleExit = () => {
-        const clearCookie = (name) => {
-            document.cookie = `${name}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT;`;
-        };
-
-        clearCookie('token');
+        document.cookie = 'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT;'
         localStorage.clear()
         router.push('/login')
     }
 
-    // A escolha fica guardada neste navegador
-    const toggleMenu = () => {
-        localStorage.setItem('menuClosed', !isClosed)
-        setIsClosed(!isClosed)
-    }
-
-    const handleReport = (e) => {
-        e.preventDefault()
-
-        if (showReport == false) {
-            setShowReport(true)
-        } else {
-            setShowReport(false)
-        }
-
-    }
-
-    if (isClosed) {
-        return (
-            <div className="shrink-0 w-14 min-h-screen bg-slate-800">
-                <button type="button" onClick={toggleMenu} aria-label="Mostrar menu" title="Mostrar menu" className="fixed top-4 left-2 w-10 h-10 rounded-lg text-2xl text-white hover:bg-slate-700">☰</button>
-            </div>
-        )
-    }
-
     return (
-        <div className="flex bg-slate-800 min-h-screen ml-64">
-            <div className={`text-white w-64 p-8 space-y-4 md:block fixed top-0 left-0 h-full overflow-y-auto bg-slate-800`}>
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-wide text-white">Locasys</h1>
-                {permission.find(number => number == '10') && (
-                    <div >
-                        <Link href={'/users'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Usuário</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '1') && (
-                    <div >
-                        <Link href={'/equipment'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Equipamento</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '6') && (
-                    <div >
-                        <Link href={'/branch'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Filial</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '19') && (
-                    <div >
-                        <Link href={'/sector'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Setor</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '44') && (
-                    <div >
-                        <Link href={'/supplier'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Fornecedor</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '48') && (
-                    <div >
-                        <Link href={'/typeEquipment'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Tipo de Equipmento</Link>
-                    </div>
-                )}
-                {permission.find(number => number == '15') && (
-                    <div >
-                        <Link href={'/profile'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Perfil</Link>
-                    </div>
-                )}
-                {permission.find(item => item == '35') && (
-                    <div >
-                        <Link href={'/logs'} className="flex items-center gap-3 px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">Log</Link>
-                    </div>
-                )}
-                 {permission.find(number => number == 31) && (
-          <div>
-
-            <button
-              onClick={handleReport}
-              className="w-full flex items-center justify-between px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition-all duration-300">
-              Relatórios
-              <span
-                className={`transition-transform duration-300 ${showReport ? 'rotate-180' : ''}`}>
-                ▼
-              </span>
-            </button>
-
-            {showReport && (
-              <div className="ml-4 mt-2">
-                <Link href={'/reportComparative'} className="block px-4 py-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
-                  Comparativo Equipamentos
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
-                <button type="button" onClick={toggleMenu} className="mt-4 ml-4 px-3 py-1.5 border border-slate-500 rounded-lg text-sm text-slate-200 hover:bg-slate-700">Recolher menu</button>
-                <div className="mt-4">
-                    <button onClick={handleExit}>Sair</button>
+        <div className="shrink-0 w-[104px]">
+            <nav aria-label="Menu" className="fixed z-20 top-0 left-0 w-[104px] h-screen px-1.5 py-4 flex flex-col gap-1.5 overflow-y-auto bg-slate-800 text-slate-200">
+                <span className="mb-1.5 text-center text-lg font-bold text-white">Locasys</span>
+                {visibleItems(permission, pathname).map(({ name, icon, href, isActive }) => (
+                    <Link key={name} href={href} aria-current={isActive ? 'page' : undefined} className={`shrink-0 min-h-[68px] px-1 py-2 flex flex-col items-center justify-center gap-1.5 rounded-xl text-[13px] leading-tight text-center ${isActive ? 'bg-indigo-600 text-white' : 'hover:bg-slate-700 hover:text-white'}`}>
+                        <Icon name={icon} className="w-6 h-6"></Icon>
+                        {name}
+                    </Link>
+                ))}
+                <div className="mt-auto pt-3 border-t border-slate-600 text-center text-[13px]">
+                    <span className="block truncate text-white" title={username}>{username}</span>
+                    <button type="button" onClick={handleExit} className="mt-1 h-10 w-full inline-flex items-center justify-center gap-2 rounded-lg hover:bg-slate-700 hover:text-white">
+                        <Icon name="exit" className="w-[18px] h-[18px]"></Icon>Sair
+                    </button>
                 </div>
-                </div>
-                <div className="text-white absolute bottom-6 left-2">Usuário: {username}</div>
-                <div className="text-white absolute bottom-0 left-2">Data de Login: {dataLogin}</div>
-                
-            </div>
+            </nav>
         </div>
     )
 }

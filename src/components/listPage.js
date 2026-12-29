@@ -1,5 +1,6 @@
 import InputForm from "@/components/InputForm"
 import InputSelect from "@/components/InputSelect"
+import Tabs from "@/components/tabs"
 
 const button = 'inline-flex items-center h-11 px-4 rounded-lg text-[15px] font-semibold'
 export const primaryButton = `${button} bg-indigo-600 text-white hover:bg-indigo-700`
@@ -12,11 +13,12 @@ const inputClass = 'mt-1.5 block h-11 px-3 bg-white border border-slate-400 roun
 // Se a janela for baixa demais, a tela também rola
 export function ListPage({ title, actions, children }) {
     return (
-        <main className="flex-1 min-w-0 h-screen flex flex-col [&>*]:shrink-0 [&>section:last-child]:shrink px-6 py-6 bg-slate-50 text-slate-900 overflow-y-auto">
+        <main className="flex-1 min-w-0 h-screen flex flex-col [&>*]:shrink-0 [&>section:last-child]:shrink px-6 py-6 bg-tint-page text-slate-900 overflow-y-auto">
             <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
                 <h1 className="text-2xl font-bold">{title}</h1>
                 <div className="flex flex-wrap gap-2.5">{actions}</div>
             </div>
+            <Tabs></Tabs>
             {children}
         </main>
     )
@@ -25,7 +27,7 @@ export function ListPage({ title, actions, children }) {
 // Cartão branco com os filtros em cima e a tabela embaixo.
 // Lista com mais de 5 linhas encolhe para caber na janela (até 28rem) e rola por dentro; lista curta mostra tudo
 export function Card({ children }) {
-    return <section className="min-w-0 min-h-fit [&:has(tbody>tr:nth-child(6))]:min-h-[28rem] flex flex-col bg-white border border-slate-200 rounded-xl shadow-sm">{children}</section>
+    return <section className="min-w-0 min-h-fit [&:has(tbody>tr:nth-child(6))]:min-h-[28rem] flex flex-col bg-white border border-tint-border rounded-xl shadow-sm">{children}</section>
 }
 
 export function Filters({ onSubmit, children }) {

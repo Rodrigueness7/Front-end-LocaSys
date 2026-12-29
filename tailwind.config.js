@@ -11,6 +11,13 @@ module.exports = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        // Tom de índigo usado no fundo das telas, no topo das tabelas e nas bordas dos cartões
+        tint: {
+          page: "#f5f6fc",
+          head: "#ecedfb",
+          text: "#454a7c",
+          border: "#dcdff0",
+        },
       },
     },
     
