@@ -138,6 +138,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
             ['Usuário']: item.user,
             ['Retorno']: item.returnDate,
             ['Setor']: item.sector,
+            ['Valor Esperado']: item.expected,
             ['Valor']: item.value,
             ['Entrada']: item.entryDate,
             ['Filial']: item.branch
@@ -181,7 +182,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
             {reports && (
                 <>
                     <div className="ml-8 flex-1 h-[65%] overflow-x-auto">
-                        <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white sticky top-0 z-10 text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} data={sortedData} attributos={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'#'} bt={'...'} sortColumn={sortColumn} sortDirection={sortDirection} handleSort={handleSort}></Table>
+                        <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white sticky top-0 z-10 text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Código', 'Equipamento', 'Valor K&M', 'Valor Esperado', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} data={sortedData} attributos={['Código', 'Equipamento', 'Valor K&M', 'Valor Esperado', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'#'} bt={'...'} sortColumn={sortColumn} sortDirection={sortDirection} handleSort={handleSort}></Table>
                     </div>
                     <div className="ml-8 mt-3">{`Total de Equipamentos: ${dataReport.length}`}</div>
                 </>

@@ -1,6 +1,8 @@
 const REACTIVATED = 'Equipamento Reativado'
 
 const day = (date) => date?.slice(0, 10) ?? null
+const MONTH_DAYS = 30
+const daysBetween = (start, end) => Math.round((new Date(day(end)) - new Date(day(start))) / 86400000)
 const formatDate = (date) => date ? day(date).split('-').reverse().join('/') : ''
 // createdAt tem hora, então o dia é o do computador de quem usa
 const localDay = (date) => new Date(date).toLocaleDateString('en-CA')
@@ -46,12 +48,26 @@ export const rentalOfPeriod = (equipmentRental, { initPeriod, finishPeriod, isSe
     return inPeriod.filter(item => key(item) === chosen[item['Branch'].branch])
 }
 
-const toRow = (id, rental, local) => ({
+// Dias que a K&M cobra: mês de 30 dias que termina no fim da planilha, sem contar o dia da entrada nem o da devolução.
+// Devolução feita depois de o mês anterior já ter sido cobrado dá um número negativo, que é o crédito
+export const chargedDays = ({ entryDate, returnDate }, finishPeriod) => {
+    const afterEntry = Math.min(MONTH_DAYS, daysBetween(entryDate, finishPeriod))
+    if (!returnDate) return afterEntry
+
+    const beforeReturn = MONTH_DAYS - 1 - daysBetween(returnDate, finishPeriod)
+    return afterEntry + beforeReturn - MONTH_DAYS
+}
+
+export const expectedValue = (local, finishPeriod) =>
+    Math.round(Number(local.value) / MONTH_DAYS * chargedDays(local, finishPeriod) * 100) / 100
+
+const toRow = (id, rental, local, expected = '') => ({
     id,
     codProd: rental?.codProd ?? local['Equipment'].codProd,
     equipment: rental?.description ?? local['Equipment'].equipment,
     valueKm: rental?.value ?? '',
     value: local?.value ?? '',
+    expected,
     branch: local?.['Branch'].branch ?? '',
     entryDateKM: formatDate(rental?.init),
     entryDate: formatDate(local?.entryDate),
@@ -76,10 +92,16 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
     const inUseByCode = byCode(inUse)
     const rentalCodes = new Set(rentals.map(item => Number(item.codProd)))
 
-    const comparable = rentals.filter(item => inUseByCode.has(Number(item.codProd)))
-    const sameValue = (item) => Number(item.value) === Number(inUseByCode.get(Number(item.codProd)).value)
-    const rentalRow = (item, local) => toRow(item.idEquipmentRental, item, local)
-    const comparableRow = (item) => rentalRow(item, inUseByCode.get(Number(item.codProd)))
+    // O crédito pode vir na planilha seguinte, quando o equipamento já não estava mais com a empresa
+    const compared = (item) => inUseByCode.get(Number(item.codProd))
+        ?? (Number(item.value) < 0 ? localByCode.get(Number(item.codProd)) : undefined)
+    const expectedOf = (item) => expectedValue(compared(item), day(item.finishPeriod))
+    const comparable = rentals.filter(compared)
+    // Aceita 1 centavo de diferença, por causa do arredondamento da conta proporcional
+    const sameValue = (item) => Math.abs(Number(item.value) - expectedOf(item)) < 0.015
+    const rentalRow = (item, local) => toRow(item.idEquipmentRental, item, local, compared(item) ? expectedOf(item) : '')
+    const comparableRow = (item) => rentalRow(item, compared(item))
+    const finishOf = (branch) => day(rentals.find(item => item['Branch'].branch === branch)?.finishPeriod) ?? finishPeriod
 
     return {
         hasRental: rentals.length > 0,
@@ -88,8 +110,9 @@ export const rentalReport = ({ equipmentRental, equipmentHistory, initPeriod, fi
             .sort((a, b) => (a.value !== '') - (b.value !== '')),
         equalValue: comparable.filter(sameValue).map(comparableRow),
         divergentValue: comparable.filter(item => !sameValue(item)).map(comparableRow),
-        divergentLocal: inUse.filter(item => !rentalCodes.has(Number(item['Equipment'].codProd)))
-            .map(item => toRow(item.idEquipmentHistory, null, item)),
+        // Quem não tem nenhum dia a cobrar (entrou no último dia, por exemplo) pode mesmo não vir na planilha
+        divergentLocal: inUse.filter(item => !rentalCodes.has(Number(item['Equipment'].codProd)) && chargedDays(item, finishOf(item['Branch'].branch)) !== 0)
+            .map(item => toRow(item.idEquipmentHistory, null, item, expectedValue(item, finishOf(item['Branch'].branch)))),
         // Se o equipamento existe em outra filial, mostra onde ele está
         divergentRental: rentals.filter(item => !localByCode.has(Number(item.codProd)))
             .map(item => rentalRow(item, anywhere.get(Number(item.codProd))))

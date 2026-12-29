@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { historyAt, rentalOfPeriod, rentalReport } from '../src/utils/rentalReport.js'
+import { chargedDays, historyAt, rentalOfPeriod, rentalReport } from '../src/utils/rentalReport.js'
 
 const CENTRO = { branch: 'Centro', headquarter: 'M1' }
 const NORTE = { branch: 'Norte', headquarter: 'M1' }
@@ -47,7 +47,7 @@ test('compara com o valor que estava no sistema naquele mês', () => {
 
 test('equipamento cadastrado depois vale desde a data de entrada', () => {
     const late = history(100, 10, { entryDate: '2026-01-10T00:00:00.000Z', createdAt: '2026-03-05T15:00:00.000Z' })
-    assert.deepEqual(codes(report([rental(100, 10, JAN)], [late], JAN).equalValue), [100])
+    assert.deepEqual(codes(report([rental(100, 7, JAN)], [late], JAN).equalValue), [100])
     assert.deepEqual(historyAt([late], '2025-12-31'), [])
 })
 
@@ -101,4 +101,37 @@ test('prefere a planilha com o período igual; sem ela, a mais recente dentro do
 test('no comparativo, quem não tem dados no sistema vem primeiro', () => {
     const data = report([rental(100, 10, JAN), rental(900, 5, JAN)], [history(100, 12)], JAN)
     assert.deepEqual(data.comparative.map(row => [row.codProd, row.valueKm, row.value]), [[900, 5, ''], [100, 10, 12]])
+})
+
+test('compara com o valor proporcional de quem entrou ou saiu no mês, como na planilha da K&M', () => {
+    const ABR = { initPeriod: '2026-03-30', finishPeriod: '2026-04-30' }
+    const returned = (date) => ({ returnDate: `${date}T00:00:00.000Z`, createdAt: '2026-04-08T15:00:00.000Z' })
+    const entered = (date) => ({ entryDate: `${date}T00:00:00.000Z` })
+    const histories = [
+        history(128330, 43.7), history(128330, 43.7, returned('2026-04-07')),
+        history(128343, 43.7, entered('2026-04-07')),
+        history(68342, 21.99), history(68342, 21.99, returned('2026-03-31')),
+        history(129017, 43.7, entered('2026-03-24')),
+        history(500, 43.7, entered('2026-04-07'))
+    ]
+    const rentals = [rental(128330, 8.74, ABR), rental(128343, 33.5, ABR), rental(68342, -0.73, ABR), rental(129017, 43.7, ABR), rental(500, 43.7, ABR)]
+    const data = report(rentals, histories, ABR)
+
+    assert.deepEqual(data.equalValue.map(row => [row.codProd, row.expected]), [[128330, 8.74], [128343, 33.5], [68342, -0.73], [129017, 43.7]])
+    // Entrou no dia 7 e foi cobrado o mês cheio
+    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.valueKm, row.expected]), [[500, 43.7, 33.5]])
+})
+
+test('confere o crédito de quem foi devolvido antes do período', () => {
+    const histories = [history(100, 30), history(100, 30, { returnDate: '2026-01-26T00:00:00.000Z', createdAt: '2026-01-26T15:00:00.000Z' })]
+    const period = { initPeriod: '2026-01-30', finishPeriod: '2026-03-02' }
+    // 6 dias antes do primeiro dia cobrado (01/02)
+    assert.deepEqual(codes(report([rental(100, -6, { ...period })], histories, period).equalValue), [100])
+    assert.deepEqual(codes(report([rental(100, -9, { ...period })], histories, period).divergentValue), [100])
+})
+
+test('dias cobrados: entrada e devolução no mesmo mês e entrada no último dia', () => {
+    assert.equal(chargedDays({ entryDate: '2026-04-07', returnDate: '2026-04-17' }, '2026-04-30'), 9)
+    assert.equal(chargedDays({ entryDate: '2026-04-30', returnDate: null }, '2026-04-30'), 0)
+    assert.equal(chargedDays({ entryDate: '2020-01-01', returnDate: null }, '2026-04-30'), 30)
 })
