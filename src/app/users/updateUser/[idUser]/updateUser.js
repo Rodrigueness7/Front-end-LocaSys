@@ -144,8 +144,13 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
         }
     }
 
-    console.log(idUser)
     const updateUser = async () => {
+        if (selectedOptions.length === 0) {
+            setResult({ error: 'Selecione pelo menos um setor' })
+            setIsModalOpen(true)
+            return
+        }
+
         const idProfile = dataProfile.find(item => item.profile === profile).idProfile
        
         let data = {
@@ -160,33 +165,36 @@ export default function UpdateUser({ dataUserId, dataSector, dataProfile, idUser
             idProfile: idProfile
         }
 
-        await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateUser/${idUser}`, data, token, setResult)
+        let userResult
+        await updateData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/updateUser/${idUser}`, data, token, (value) => { userResult = value })
 
-
-        for (const sector of selectedOptions) {
-            
-            if (!listSector.includes(sector)) {
-                const data = {
-                    idUser: JSON.parse(idUser) ,
-                    idSector: dataSector.find(item => item.sector === sector).idSector
-                }
-                
-                await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addUser_sector`, data, token, setResult)
-
-                 if(listSector.filter(item => !selectedOptions.includes(item)).length > 0) {
-                    listSector.filter(item => !selectedOptions.includes(item)).map( async itens => {
-                        
-                        let idUserSector = user_sector.find(item => item.idUser == idUser && item['Sector'].sector == itens).idUserSector
-
-                        await deleteData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/deleteUser_sector/${idUserSector}`,token, setResult)
-                      
-                    })
-                 } 
-            }
-
+        if (userResult.error) {
+            setResult(userResult)
+            setIsModalOpen(true)
+            return
         }
 
-       
+        const sectorsToAdd = selectedOptions.filter(item => !listSector.includes(item))
+        const linksToRemove = user_sector.filter(item => item.idUser == idUser && !selectedOptions.includes(item['Sector'].sector))
+        let sectorError
+        const saveError = (value) => { sectorError = sectorError ?? value.error }
+
+        // Primeiro inclui, depois remove: se a inclusão falhar, o usuário não fica sem setor
+        for (const sector of sectorsToAdd) {
+            const link = {
+                idUser: Number(idUser),
+                idSector: dataSector.find(item => item.sector === sector).idSector
+            }
+            await addData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/addUser_sector`, link, token, saveError)
+        }
+
+        if (!sectorError) {
+            for (const link of linksToRemove) {
+                await deleteData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/deleteUser_sector/${link.idUserSector}`, token, saveError)
+            }
+        }
+
+        setResult(sectorError ? { error: `Usuário atualizado, mas houve erro nos setores: ${sectorError}` } : userResult)
         setIsModalOpen(true)
     }
 

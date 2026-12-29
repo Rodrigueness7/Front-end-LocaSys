@@ -57,6 +57,7 @@ export default async function PageEquipment() {
 
    
     let dataUser = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
+    let dataUser_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
     let dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
     let dataType = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllTypeEquipment`, token)
     let dataBranch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
@@ -66,6 +67,6 @@ export default async function PageEquipment() {
    
     
     return (
-        <Equipment tableEquipment={data} attribute={attribute} token={token} dataUser={dataUser} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
+        <Equipment tableEquipment={data} attribute={attribute} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
     )
 }

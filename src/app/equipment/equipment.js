@@ -8,12 +8,13 @@ import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
 import orderData from "@/utils/orderData"
 import updateData from "@/utils/updateData"
+import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {useCallback, useEffect, useMemo, useState } from "react"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
-export default function Equipment({ tableEquipment, attribute, token, dataUser, dataSector, dataType, dataBranch, dataSituation }) {
+export default function Equipment({ tableEquipment, attribute, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation }) {
 
 
    
@@ -293,12 +294,12 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
 
         let branchesOfUser = listSector ? dataSector.filter(item => item.sector === listSector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
         let sectorOfBranch = listBranch ?  dataSector.filter(item => item['Branch'].branch === listBranch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-        let userOfSector = listSector ? dataUser.filter(item => item['Sector'].sector === listSector).map(item => item.username).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-        let sectorOfUser = listUser ? dataUser.filter(item => item.username === listUser).map(item => item['Sector'].sector).sort(sortOptions) : null
+        let userOfSector = listSector ? usersInSector(dataUser, dataUser_sector, listSector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+        let sectorOfUser = listUser ? sectorsOfUser(dataUser, dataUser_sector, listUser).sort(sortOptions) : null
 
         return{branchesOfUser, userOfSector, sectorOfBranch, sectorOfUser}
        
-    }, [listBranch, listSector, listUser, dataSector, dataUser, dataBranch]);
+    }, [listBranch, listSector, listUser, dataSector, dataUser, dataUser_sector, dataBranch]);
 
 
   

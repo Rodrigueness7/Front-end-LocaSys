@@ -8,10 +8,11 @@ import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import { useRouter } from "next/navigation"
 import SortItem from "@/utils/sortItem"
+import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
 
-export default function PageRegisterEquipment({ dataUser, dataBranch, dataSector, dataSupplier, dataTypeEquipment, dataSituation, token }) {
+export default function PageRegisterEquipment({ dataUser, dataUser_sector, dataBranch, dataSector, dataSupplier, dataTypeEquipment, dataSituation, token }) {
 
     
     const listBranch = SortItem(dataBranch, 'branch').map(item => item.branch)
@@ -140,12 +141,12 @@ export default function PageRegisterEquipment({ dataUser, dataBranch, dataSector
 
         let branchesInSector = sector ? dataSector.filter(item => item.sector === sector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
         let sectorInBranch = branch ?  dataSector.filter(item => item['Branch'].branch === branch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-        let userInSector = sector ? dataUser.filter(item => item['Sector'].sector === sector).map(item => item.username).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-        let sectorInUser = username ? dataUser.filter(item => item.username === username).map(item => item['Sector'].sector).sort(sortOptions) : null
+        let userInSector = sector ? usersInSector(dataUser, dataUser_sector, sector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+        let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, username).sort(sortOptions) : null
 
         return{branchesInSector, userInSector, sectorInBranch, sectorInUser}
        
-    }, [dataSector, dataUser, dataBranch, branch, sector, username]);
+    }, [dataSector, dataUser, dataUser_sector, dataBranch, branch, sector, username]);
 
 
 

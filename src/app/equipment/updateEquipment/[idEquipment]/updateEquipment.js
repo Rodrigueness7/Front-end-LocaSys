@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation"
 import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import SortItem from "@/utils/sortItem"
+import { sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
 export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sector, dataBranch, dataSector, dataSupplier, token, idEquipment, dataTypeEquipment, dataAllEquipment, numberValue, dataSituation }) {
@@ -169,8 +170,8 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
     
             let branchesInSector = sector ? dataSector.filter(item => item.sector === sector).map(item => item['Branch'].branch).sort(sortOptions) : dataBranch.map(item => item.branch).sort(sortOptions)
             let sectorInBranch = branch ?  dataSector.filter(item => item['Branch'].branch === branch).map(item => item.sector).sort(sortOptions) : dataSector.map(item => item.sector).sort(sortOptions)
-            let userInSector = sector ? dataUser_sector.filter(item => item['Sector'].sector === sector).map(item => item['User'].username).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
-            let sectorInUser = username ? dataUser_sector.filter(item => item['User'].username === username).map(item => item['Sector'].sector).sort(sortOptions) : null
+            let userInSector = sector ? usersInSector(dataUser, dataUser_sector, sector).sort(sortOptions) : dataUser.map(item => item.username).sort(sortOptions)
+            let sectorInUser = username ? sectorsOfUser(dataUser, dataUser_sector, username).sort(sortOptions) : null
     
             return{branchesInSector, userInSector, sectorInBranch, sectorInUser}
            

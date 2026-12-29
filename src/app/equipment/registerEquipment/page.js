@@ -24,6 +24,7 @@ export default async function RegisterEquipment() {
     }
 
     let user = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
+    let user_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
     let branch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
     let sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
     let supplier = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSupplier`, token)
@@ -36,6 +37,6 @@ export default async function RegisterEquipment() {
 
 
     return (
-        <PageRegisterEquipment dataUser={user} dataBranch={branch} dataSector={sector} dataSupplier={supplier} dataTypeEquipment={typeEquipment} dataSituation={situation} token={token} ></PageRegisterEquipment>
+        <PageRegisterEquipment dataUser={user} dataUser_sector={user_sector} dataBranch={branch} dataSector={sector} dataSupplier={supplier} dataTypeEquipment={typeEquipment} dataSituation={situation} token={token} ></PageRegisterEquipment>
     )
 }

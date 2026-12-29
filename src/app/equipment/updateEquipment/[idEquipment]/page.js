@@ -35,8 +35,6 @@ export default async function PageUpdateEquipment({ params }) {
     let user_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
 
     
-    console.log(equipment['User'].username)
-
     if(branch.message) {
         redirect('/login')
     }
