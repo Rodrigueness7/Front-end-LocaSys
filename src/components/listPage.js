@@ -30,7 +30,7 @@ export function Card({ children }) {
 
 export function Filters({ onSubmit, children }) {
     return (
-        <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 p-4 border-b border-slate-200">
+        <form onSubmit={onSubmit} className="shrink-0 flex flex-wrap items-end gap-3 p-4 border-b border-slate-200">
             {children}
             <button type="submit" className={primaryButton}>Buscar</button>
         </form>

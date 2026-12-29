@@ -191,7 +191,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
                 </Filters>
                 {reports ? (
                     <>
-                        <p className="px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950"><strong>{selected.name}:</strong> {selected.description}</p>
+                        <p className="shrink-0 px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950"><strong>{selected.name}:</strong> {selected.description}</p>
                         <Table columns={columns} data={formatedData} sort={sort}></Table>
                     </>
                 ) : (<p className="px-4 py-10 text-center text-slate-600">Escolha o período e a filial e clique em Buscar.</p>)}
