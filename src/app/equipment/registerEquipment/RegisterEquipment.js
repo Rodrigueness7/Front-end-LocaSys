@@ -145,7 +145,7 @@ export default function PageRegisterEquipment({ dataUser, dataBranch, dataSector
 
         return{branchesInSector, userInSector, sectorInBranch, sectorInUser}
        
-    }, [dataSector, dataUser, dataBranch, branch, sector, username]);
+    }, [listBranch, listSector, listUser, dataSector, dataUser]);
 
 
 
