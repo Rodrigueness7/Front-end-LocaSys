@@ -4,6 +4,7 @@ import FormModal from "@/components/formModal"
 import InputSelect from "@/components/InputSelect"
 import MessageModal from "@/components/messageModal"
 import { Card, FilterInput, FilterSelect, Filters, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
+import situationColors from "@/components/situationColors"
 import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
 import updateData from "@/utils/updateData"
@@ -14,11 +15,6 @@ import { useRouter } from "next/navigation"
 import {useCallback, useEffect, useMemo, useState } from "react"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
-const situationColors = {
-    Ativo: 'bg-green-100 text-green-800',
-    Reserva: 'bg-indigo-100 text-indigo-800',
-    Pendente: 'bg-amber-100 text-amber-800'
-}
 const columns = [
     { key: 'Código', isStrong: true, empty: 'Sem código' },
     { key: 'Equipamento', sub: 'Tipo' },

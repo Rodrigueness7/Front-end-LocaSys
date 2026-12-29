@@ -12,6 +12,8 @@ import MessageModal from "@/components/messageModal"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 import SortItem from "@/utils/sortItem"
 import swapEquipments from "@/utils/swapEquipments"
+import findReplacement from "@/utils/replacement"
+import ReplacementInfo from "@/components/replacementInfo"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 
 
@@ -346,20 +348,12 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
         setIsModalOpen(true)
     }
 
+    const replacement = findReplacement(dataEquipment, replaceEquipment, dataAllEquipment)
+    const canReplace = replacement.found !== undefined && !replacement.reason
+
     const replace = async () => {
-        const findEquipment = dataAllEquipment.find(item => item.codProd == replaceEquipment)
-
-        if(findEquipment == null) {
-            setResult({error: 'Equipamento não encontrado'})
-            setIsModalOpen(true)
-            return;
-        }
-
-        if(findEquipment.codProd == dataEquipment.codProd) {
-            setResult({error: 'Não é possível substituir pelo mesmo equipamento'})
-            setIsModalOpen(true)
-            return;
-        }
+        const findEquipment = replacement.found
+        if (!canReplace) return
 
         const showError = (error) => {
             setResult({ error })
@@ -417,14 +411,15 @@ export default function UpdateEquipment({ dataEquipment, dataUser, dataUser_sect
                 }></Modal>) : null}
                  <Modal classFirstDivButton={'flex items-start mb-8 lg:px-2 sm:px-0'} classFirstButton={"p-2 bg-indigo-500 rounded-lg text-white"} FirstButton={'Substituir'} classCloseModal={'fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50'} classDivChildren={'bg-white rounded-lg shadow-lg w-96 p-6'} classDivButton={'flex justify-end mt-6'} classSecondButton={'px-4 py-2 text-gray-600 bg-gray-200 rounded hover:bg-gray-300'} secondButton={'Fechar'} Children={
                     <div className="relative">
-                        <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={'Equipamento Substituto'} type={'text'} name={'replaceEquipment'} value={replaceEquipment} onchange={handleReplace} disabled={false}></InputForm>
+                        <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4'} label={'Código do equipamento substituto'} type={'text'} name={'replaceEquipment'} value={replaceEquipment} onchange={handleReplace} disabled={false}></InputForm>
+                        <ReplacementInfo found={replacement.found} reason={replacement.reason}></ReplacementInfo>
                         <MessageModal isOpen={isModalOpen} onClose={handleCloseModal} message={result.error ? result.error : result.success} icone={
                             result?.error ? (<FaTimesCircle className="text-red-500 w-24 h-24 mx-auto mb-4 rounded-full" />) : (
                                 <FaCheckCircle className="text-green-500 w-24 h-24 mx-auto mb-4 rounded-full" />
                             )
                         }></MessageModal>
                         <div className="absolute bottom-15">
-                            <button onClick={replace} className="p-2 mt-4 bg-indigo-500 rounded-lg text-white w-24">Substituir</button>
+                            <button onClick={replace} disabled={!canReplace} className="p-2 mt-6 bg-indigo-500 rounded-lg text-white w-24 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed">Substituir</button>
                         </div>
                     </div>
                 }></Modal>
