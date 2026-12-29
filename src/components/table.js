@@ -1,10 +1,10 @@
 'use client'
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import orderData from "@/utils/orderData";
 
 const ROWS_PER_PAGE = 20
-const cell = 'px-4 py-3 text-[15px] align-middle whitespace-nowrap'
+const cell = 'px-4 py-2 text-[15px] align-middle whitespace-nowrap'
 const pageButton = 'h-10 px-4 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40'
 
 const isEmpty = (value) => value === null || value === undefined || value === ''
@@ -39,6 +39,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
     const ownSort = orderData(data, ownColumn, ownDirection, setOwnColumn, setOwnDirection)
     const { sortedData, handleSort, sortColumn, sortDirection } = sort ?? ownSort
     const [currentPage, setCurrentPage] = useState(1)
+    const scrollArea = useRef(null)
 
     useEffect(() => {
         setCurrentPage(1)
@@ -51,15 +52,21 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
 
     const totalPages = Math.max(1, Math.ceil(sortedData.length / ROWS_PER_PAGE))
     const page = Math.min(currentPage, totalPages)
+
+    // Ao trocar de página, volta para a primeira linha
+    useEffect(() => {
+        scrollArea.current.scrollTop = 0
+    }, [page])
+
     const rows = sortedData.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE)
     const editUrl = (row) => `${href}/${index ? row[id].slice(0, row[id].indexOf('-')) : row[id]}`
 
     return (
         <>
-            <div className="overflow-x-auto">
+            <div ref={scrollArea} className="flex-auto min-h-0 overflow-auto">
                 <table className="w-full text-slate-700">
-                    <thead className="bg-slate-50">
-                        <tr className="border-b border-slate-200">
+                    <thead className="sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_#cbd5e1]">
+                        <tr>
                             {onCheck && (<th scope="col" aria-label="Marcar" className="pl-4 w-10"></th>)}
                             {visible.map(({ key, label = key, isMoney }) => (
                                 <th key={key} scope="col" aria-sort={sortColumn === key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-4 py-3.5 text-[13px] font-semibold whitespace-nowrap text-slate-600 ${isMoney ? 'text-right' : 'text-left'}`}>
@@ -73,7 +80,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                     </thead>
                     <tbody>
                         {rows.map(row => (
-                            <tr key={row[id]} className="h-16 border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                            <tr key={row[id]} className="h-14 border-b border-slate-100 last:border-0 hover:bg-slate-50">
                                 {onCheck && (<td className="pl-4"><input type="checkbox" aria-label="Marcar" className="block w-[18px] h-[18px]" checked={checkedRows.includes(row[id])} onChange={() => onCheck(row[id])}></input></td>)}
                                 {visible.map(column => (
                                     <td key={column.key} className={`${cell} ${column.isMoney ? 'text-right tabular-nums' : ''} ${column.isStrong ? 'font-semibold text-slate-900' : ''}`}><Content column={column} row={row}></Content></td>
@@ -85,7 +92,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                 </table>
                 {rows.length === 0 && (<p className="px-4 py-10 text-center text-slate-600">Nenhum registro encontrado.</p>)}
             </div>
-            <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 px-4 py-3 border-t border-slate-200 text-sm text-slate-600">
+            <div className="shrink-0 flex flex-wrap justify-between items-center gap-x-4 gap-y-2 px-4 py-3 border-t border-slate-200 text-sm text-slate-600">
                 <span>{`${sortedData.length} ${sortedData.length === 1 ? 'registro' : 'registros'}`}</span>
                 <div className="flex items-center gap-3">
                     <button type="button" disabled={page <= 1} onClick={() => setCurrentPage(page - 1)} className={pageButton}>Anterior</button>

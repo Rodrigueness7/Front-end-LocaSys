@@ -157,16 +157,15 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
     return (
         <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><button type="button" className={primaryButton} onClick={generation}>Gerar Relatório</button></>}>
             {lastPeriods.length > 0 && (
-                <section className="mb-5">
-                    <h2 className="mb-2 text-sm font-bold text-gray-700">Última planilha importada</h2>
+                <section className="mb-3 flex flex-wrap items-center gap-3">
+                    <h2 className="text-sm font-bold text-gray-700">Última planilha<br></br>importada</h2>
                     <div className="flex flex-wrap gap-3">
                         {lastPeriods.map(item => {
                             const isMissing = isNextMissing(item.finishPeriod)
                             return (
-                                <button key={item.idBranch} type="button" title="Buscar essa planilha" onClick={() => searchLastPeriod(item)} className={`flex flex-col items-start gap-1 px-4 py-2 bg-white border rounded-xl text-left hover:border-indigo-500 ${isMissing ? 'border-amber-600' : 'border-gray-300'}`}>
-                                    <span className="font-bold">{item.branch}</span>
+                                <button key={item.idBranch} type="button" title="Buscar essa planilha" onClick={() => searchLastPeriod(item)} className={`flex flex-col items-start px-4 py-1.5 bg-white border rounded-xl text-left hover:border-indigo-500 ${isMissing ? 'border-amber-600' : 'border-gray-300'}`}>
+                                    <span className="flex items-center gap-2 font-bold">{item.branch}<span className={`px-2 py-0.5 rounded text-xs font-bold ${isMissing ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>{isMissing ? 'Falta importar o mês seguinte' : 'Em dia'}</span></span>
                                     <span className="text-sm">{periodLabel(item)}</span>
-                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${isMissing ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>{isMissing ? 'Falta importar o mês seguinte' : 'Em dia'}</span>
                                 </button>
                             )
                         })}
@@ -176,9 +175,9 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
             {reports && (
                 <div className="mb-3 grid grid-cols-2 xl:grid-cols-5 gap-3">
                     {rentalReportOptions.map(option => (
-                        <button key={option.key} type="button" aria-pressed={option.key === selected.key} onClick={() => setSelected(option)} className={`flex flex-col justify-between items-start text-left px-4 py-2.5 rounded-xl border ${option.key === selected.key ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500'}`}>
+                        <button key={option.key} type="button" aria-pressed={option.key === selected.key} onClick={() => setSelected(option)} className={`flex items-center gap-3 min-h-14 text-left px-4 py-2 rounded-xl border ${option.key === selected.key ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500'}`}>
                             <span className="text-2xl font-bold">{reports[option.key].length}</span>
-                            <span className="text-sm">{option.name}</span>
+                            <span className="text-sm leading-tight">{option.name}</span>
                         </button>
                     ))}
                 </div>
@@ -192,7 +191,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
                 </Filters>
                 {reports ? (
                     <>
-                        <p className="px-4 py-3 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950"><strong>{selected.name}:</strong> {selected.description}</p>
+                        <p className="px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950"><strong>{selected.name}:</strong> {selected.description}</p>
                         <Table columns={columns} data={formatedData} sort={sort}></Table>
                     </>
                 ) : (<p className="px-4 py-10 text-center text-slate-600">Escolha o período e a filial e clique em Buscar.</p>)}
