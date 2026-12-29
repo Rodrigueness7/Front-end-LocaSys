@@ -1,8 +1,10 @@
 const RESERVE = 4
 const ACTIVE = 1
 
-// Só entram na alteração os itens marcados que estão na lista filtrada
-export const visibleSelection = (selectedIds, rows) => rows.filter(row => selectedIds.includes(row.id))
+// Os marcados continuam marcados ao buscar outro equipamento, por isso a tela mostra todos, na ordem em que foram marcados
+export const selectedRows = (selectedIds, rows) => selectedIds.map(id => rows.find(row => row.id === id)).filter(Boolean)
+
+export const equipmentLabel = (row) => row['Código'] || `${row['Equipamento']} (sem código)`
 
 // Um campo bloqueado na tela não pode ser gravado, mesmo que tenha sido escolhido antes
 export const enabledChoice = (choice, placeDisabled) => placeDisabled

@@ -1,12 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { enabledChoice, transferData, visibleSelection } from '../src/utils/batchTransfer.js'
+import { enabledChoice, equipmentLabel, selectedRows, transferData } from '../src/utils/batchTransfer.js'
 
 const current = { Branch: { idBranch: 1 }, User: { idUser: 5 }, Sector: { idSector: 2 }, TypeEquipment: { idTypeEquipment: 1 }, Situation: { idSituation: 1 } }
 const nothing = { idBranch: null, idUser: null, idSector: null, idTypeEquipment: null, idSituation: null }
 
-test('item marcado que saiu da lista pelo filtro não é alterado', () => {
-    assert.deepEqual(visibleSelection([1, 3], [{ id: 2 }, { id: 3 }]), [{ id: 3 }])
+test('mostra todos os marcados, na ordem em que foram marcados', () => {
+    assert.deepEqual(selectedRows([3, 1], [{ id: 1 }, { id: 2 }, { id: 3 }]), [{ id: 3 }, { id: 1 }])
+})
+
+test('equipamento sem código aparece pelo nome', () => {
+    assert.equal(equipmentLabel({ 'Código': 100, 'Equipamento': 'Dell' }), 100)
+    assert.equal(equipmentLabel({ 'Código': null, 'Equipamento': 'Dell' }), 'Dell (sem código)')
 })
 
 test('campo bloqueado não é gravado, mesmo escolhido antes', () => {

@@ -8,7 +8,7 @@ import Table from "@/components/table"
 import fetchData from "@/utils/fetchData"
 import orderData from "@/utils/orderData"
 import updateData from "@/utils/updateData"
-import { enabledChoice, transferData, visibleSelection } from "@/utils/batchTransfer"
+import { enabledChoice, equipmentLabel, selectedRows, transferData } from "@/utils/batchTransfer"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -48,7 +48,8 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
     const {sortedData, handleSort, sortColumn, sortDirection} = orderData(dataEquipment, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
     const [totalize, setTotalize] = useState(dataEquipment.length)
     const [enable, setEnable] = useState(false)
-    const markedItems = visibleSelection(selectedIds, dataEquipment)
+    const markedItems = selectedRows(selectedIds, tableEquipment)
+    const hiddenItems = markedItems.filter(item => !dataEquipment.includes(item))
    
     useEffect(() => {
         let data = localStorage.getItem('permission')
@@ -238,8 +239,6 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
         const rows = filter()
         setDataEquipment(rows)
         setTotalize(rows.length)
-        // Desmarca o que saiu da lista, para não voltar marcado sem a pessoa perceber
-        setSelectedIds(prev => visibleSelection(prev, rows).map(row => row.id))
         setIsOpen(false)
     }
 
@@ -372,7 +371,8 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                 {show == true ? (<FormModal setShow={setShow}>{
                     <div>
                         <p>{markedItems.length === 0 ? 'Não há item marcado' : `Itens que serão alterados: ${markedItems.length}`}</p>
-                        <p className="mt-2 max-h-24 overflow-y-auto font-semibold">{markedItems.map(item => item['Código'] || `${item['Equipamento']} (sem código)`).join(', ')}</p>
+                        <p className="mt-2 max-h-24 overflow-y-auto font-semibold">{markedItems.map(equipmentLabel).join(', ')}</p>
+                        {hiddenItems.length > 0 && (<p className="mt-2 text-sm text-red-600">{`Fora da busca atual, mas também serão alterados: ${hiddenItems.map(equipmentLabel).join(', ')}`}</p>)}
                         <div className="mt-5">
                             <input  type="checkbox" checked={enable} onChange={handleEneble}></input>
                             <label>Habilitar Tipo e Situação</label>
@@ -425,6 +425,15 @@ export default function Equipment({ tableEquipment, attribute, token, dataUser, 
                     <button className='p-3 bg-indigo-500 rounded-lg text-white' type="submit">Buscar</button>
                 </div>
             </form>
+            {markedItems.length > 0 && (
+                <div className="ml-8 mb-3 flex flex-wrap items-center gap-2 max-h-20 overflow-y-auto text-sm text-black">
+                    <span>{`Marcados (${markedItems.length}):`}</span>
+                    {markedItems.map(item => (
+                        <button key={item.id} type="button" title="Desmarcar" onClick={() => handleCheckRow(item.id)} className="px-2 py-1 bg-indigo-100 border border-indigo-300 rounded-md">{`${equipmentLabel(item)} ✕`}</button>
+                    ))}
+                    <button type="button" onClick={() => setSelectedIds([])} className="px-2 py-1 underline">Desmarcar todos</button>
+                </div>
+            )}
             <div className='ml-8 flex-1 h-[67%] overflow-x-auto'>
                 <Table filterCheckbox={true} checkedRows={selectedIds} onCheck={handleCheckRow} Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-3 px-4 text-left '} TrTbody={'border-b'} Td={'py-2 px-4 h-10 text-black text-nowrap'} headers={attribute} data={sortedData} attributos={attribute} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./equipment/updateEquipment'} bt={'...'} permission={permission.find(number => number == '3')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
             </div>
