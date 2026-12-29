@@ -1,99 +1,52 @@
 'use client'
-import { Card, FilterInput, FilterSelect, Filters, ListPage } from "@/components/listPage"
-import Table from "@/components/table";
-import { useState, useCallback, useMemo } from "react";
+
+import FilterBar from "@/components/filterBar"
+import { Card, FilterInput, ListPage } from "@/components/listPage"
+import Popover from "@/components/popover"
+import Table from "@/components/table"
+import useFilters from "@/components/useFilters"
+import { useMemo, useState } from "react"
 
 const columns = [{ key: 'Usuário', isStrong: true }, 'Ação', 'Descrição', 'Data']
+const searchFields = ['Descrição']
+const menuFields = [{ field: 'Usuário' }, { field: 'Ação' }]
+const toIso = (date) => date.split('/').reverse().join('-')
+const toShort = (date) => date.split('-').reverse().join('/')
 
-export default function Logs(data) {
+const periodLabel = (init, end) => {
+    if (init && end) return `${toShort(init)} a ${toShort(end)}`
+    if (init) return `Desde ${toShort(init)}`
+    return end ? `Até ${toShort(end)}` : ''
+}
 
-    const [dataState, setDataState] = useState(data.data)
-    const [user, setUser] = useState('')
-    const [action, setAction] = useState('')
+export default function Logs({ data }) {
+    const filters = useFilters(data, { searchFields, menuFields })
     const [initDate, setInitDate] = useState('')
     const [endDate, setEndDate] = useState('')
-    const toIso = d => d.split('/').reverse().join('-')
+    const period = periodLabel(initDate, endDate)
 
-    const handleUser = (e) => {
-        setUser(e.target.value)
+    const rows = useMemo(() => filters.rows.filter(item =>
+        (!initDate || toIso(item['Data']) >= initDate) && (!endDate || toIso(item['Data']) <= endDate)
+    ), [filters.rows, initDate, endDate])
+
+    const clearPeriod = () => {
+        setInitDate('')
+        setEndDate('')
     }
 
-    const handleAction = (e) => {
-        setAction(e.target.value)
-    }
-
-    const handleInitDate = (e) => {
-        setInitDate(e.target.value)
-    }
-
-    const handleEndDate = (e) => {
-        setEndDate(e.target.value)
-    }
-
-
-
-    const filterLog = () => {
-        return data.data.filter((item) => {
-            return(
-                (user ? item['Usuário'] == user : true) &&
-                (action ? item['Ação'] === action : true) &&
-                (initDate ? toIso(item['Data']) >= toIso(initDate) : true) &&
-                (endDate ? toIso(item['Data']) <= toIso(endDate) : true) 
-            )
-        })
-    }
-    
-    const getOptions = useCallback((field, ignore = '') => {
-        const dataFilter = data.data.filter((item) =>
-            (user && ignore != 'Usuário' ? item['Usuário'] == user : true) &&
-            (action && ignore != 'Ação' ? item['Ação'] === action : true)
-        );
-        const options = dataFilter.map(item => item[field]);
-        return [...new Set(options)];
-    }, [user, action, data.data]);
-
-     const optionsUser = useMemo(() => getOptions('Usuário', 'Usuário'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-    const optionsAction = useMemo(() => getOptions('Ação', 'Ação'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-    const searchLog = (e) => {
-        e.preventDefault()
-        if(initDate > endDate) {
-            alert('Data inicial não pode ser maior que data final.')
-            return
-        }
-        setDataState(filterLog())
-    }
-    
-   
     return (
         <ListPage title="Log">
             <Card>
-                <Filters onSubmit={searchLog}>
-                    <FilterSelect label={'Usuário'} name={'user'} datas={optionsUser} value={user} onchange={handleUser}></FilterSelect>
-                    <FilterSelect label={'Ação'} name={'action'} datas={optionsAction} value={action} onchange={handleAction}></FilterSelect>
-                    <FilterInput label={'Data inicial'} type={'date'} name={'initDate'} value={initDate} onchange={handleInitDate} required={endDate !== ''}></FilterInput>
-                    <FilterInput label={'Data final'} type={'date'} name={'endDate'} value={endDate} onchange={handleEndDate} required={initDate !== ''}></FilterInput>
-                </Filters>
-                <Table columns={columns} data={dataState}></Table>
+                <FilterBar filters={filters} placeholder="Buscar na descrição, como um código" total={rows.length} extraChips={period ? [{ label: period, onRemove: clearPeriod }] : []} onClear={clearPeriod}>
+                    <Popover label={period || 'Período'} icon="calendar" isActive={period !== ''}>
+                        <div className="p-4 flex flex-col gap-3">
+                            <FilterInput label={'Data inicial'} type={'date'} width={'w-full'} name={'initDate'} value={initDate} onchange={(e) => setInitDate(e.target.value)}></FilterInput>
+                            <FilterInput label={'Data final'} type={'date'} width={'w-full'} name={'endDate'} value={endDate} onchange={(e) => setEndDate(e.target.value)}></FilterInput>
+                            {initDate && endDate && initDate > endDate && (<p className="text-sm text-red-700">A data inicial está depois da final.</p>)}
+                        </div>
+                    </Popover>
+                </FilterBar>
+                <Table columns={columns} data={rows}></Table>
             </Card>
         </ListPage>
     )

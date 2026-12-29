@@ -1,9 +1,7 @@
 'use client'
-import { Card, ListPage, primaryButton } from "@/components/listPage"
+import { Card, ListPage, NewLink } from "@/components/listPage"
 import Table from "@/components/table"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import usePermission from "@/components/usePermission"
 
 const columns = [
     { key: 'Tipo', isStrong: true },
@@ -12,23 +10,12 @@ const columns = [
 ]
 
 export default function TypeEquipmet({tableTypeEquipment}) {
-   const router = useRouter()
-   const [permission, setPermission] = useState([])
-
-
-        useEffect(() => {
-            let data = localStorage.getItem('permission')
-            if(!data) {
-            return router.push('/login')
-        }
-            let number = data.split(',').map(number => number)
-            setPermission(number)
-        }, [router])
+    const permission = usePermission()
 
     return (
-        <ListPage title="Tipos de equipamento" actions={permission.find(number => number == '49') && (<Link href={'../typeEquipment/registerTypeEquipment'} className={primaryButton}>Novo tipo</Link>)}>
+        <ListPage title="Tipos de equipamento" actions={permission.includes(49) && (<NewLink href="/typeEquipment/registerTypeEquipment">Novo tipo</NewLink>)}>
             <Card>
-                <Table columns={columns} data={tableTypeEquipment} href={permission.find(number => number == '50') && './typeEquipment/updateTypeEquipment'}></Table>
+                <Table columns={columns} data={tableTypeEquipment} href={permission.includes(50) && './typeEquipment/updateTypeEquipment'}></Table>
             </Card>
         </ListPage>
     )

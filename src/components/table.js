@@ -1,4 +1,5 @@
 'use client'
+import Icon from "@/components/icon";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import orderData from "@/utils/orderData";
@@ -32,8 +33,9 @@ function Content({ column, row }) {
 // columns: nome do campo ou { key, label, sub, subLabel, isMoney, isNumber, isStrong, badge, render, empty }.
 //   sub é um segundo campo, mostrado em letra menor embaixo do principal
 // sort: só para a tela que também precisa dos dados ordenados (resultado de orderData). Sem ele, a tabela ordena sozinha
+// onCheckAll: recebe os ids da página e se é para marcar ou desmarcar
 // href: endereço da edição. Sem ele, não há o botão Editar
-export default function Table({ columns, data, id = 'id', index = false, href, checkedRows, onCheck, sort }) {
+export default function Table({ columns, data, id = 'id', index = false, href, checkedRows, onCheck, onCheckAll, sort }) {
     const [ownColumn, setOwnColumn] = useState('')
     const [ownDirection, setOwnDirection] = useState('asc')
     const ownSort = orderData(data, ownColumn, ownDirection, setOwnColumn, setOwnDirection)
@@ -59,6 +61,8 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
     }, [page])
 
     const rows = sortedData.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE)
+    const pageIds = rows.map(row => row[id])
+    const isPageChecked = Boolean(onCheck) && pageIds.length > 0 && pageIds.every(item => checkedRows.includes(item))
     const editUrl = (row) => `${href}/${index ? row[id].slice(0, row[id].indexOf('-')) : row[id]}`
 
     return (
@@ -67,7 +71,7 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                 <table className="w-full text-slate-700">
                     <thead className="sticky top-0 z-10 bg-tint-head shadow-[inset_0_-1px_0_#cbd5e1]">
                         <tr>
-                            {onCheck && (<th scope="col" aria-label="Marcar" className="pl-4 w-10"></th>)}
+                            {onCheck && (<th scope="col" className="pl-4 w-10"><input type="checkbox" aria-label="Marcar todos desta página" title="Marcar todos desta página" className="block w-[18px] h-[18px] accent-indigo-600" checked={isPageChecked} onChange={() => onCheckAll(pageIds, !isPageChecked)}></input></th>)}
                             {visible.map(({ key, label = key, isMoney, isNumber }) => (
                                 <th key={key} scope="col" aria-sort={sortColumn === key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined} className={`px-4 py-3.5 text-[13px] font-semibold whitespace-nowrap text-tint-text ${isMoney || isNumber ? 'text-right' : 'text-left'}`}>
                                     <button type="button" title={`Ordenar por ${label}`} onClick={() => handleSort(key)} className="font-semibold hover:text-slate-900">
@@ -80,12 +84,12 @@ export default function Table({ columns, data, id = 'id', index = false, href, c
                     </thead>
                     <tbody>
                         {rows.map(row => (
-                            <tr key={row[id]} className="h-14 border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                            <tr key={row[id]} className="h-14 border-b border-slate-100 last:border-0 hover:bg-slate-50 has-[input:checked]:bg-indigo-50/60">
                                 {onCheck && (<td className="pl-4"><input type="checkbox" aria-label="Marcar" className="block w-[18px] h-[18px] accent-indigo-600" checked={checkedRows.includes(row[id])} onChange={() => onCheck(row[id])}></input></td>)}
                                 {visible.map(column => (
                                     <td key={column.key} className={`${cell} ${column.isMoney || column.isNumber ? 'text-right tabular-nums' : ''} ${column.isStrong ? 'font-semibold text-slate-900' : ''}`}><Content column={column} row={row}></Content></td>
                                 ))}
-                                {href && (<td className={`${cell} text-right`}><Link href={editUrl(row)} className="inline-flex items-center h-9 px-3.5 bg-white border border-slate-300 rounded-md text-sm font-semibold hover:bg-slate-100">Editar</Link></td>)}
+                                {href && (<td className={`${cell} text-right`}><Link href={editUrl(row)} className="inline-flex items-center gap-1.5 h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-100"><Icon name="edit" className="w-4 h-4"></Icon>Editar</Link></td>)}
                             </tr>
                         ))}
                     </tbody>

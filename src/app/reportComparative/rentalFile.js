@@ -3,7 +3,7 @@
 import FormModal from "@/components/formModal"
 import InputForm from "@/components/InputForm"
 import InputSelect from "@/components/InputSelect"
-import { secondaryButton } from "@/components/listPage"
+import { ActionButton } from "@/components/listPage"
 import MessageModal from "@/components/messageModal"
 import addData from "@/utils/addData"
 import { lastPeriodByBranch, nextPeriod, periodLabel } from "@/utils/importedPeriods"
@@ -161,8 +161,8 @@ export default function RentalFile({ token, branch, periods, onChange }) {
 
     return (
         <>
-            <button type="button" onClick={() => setOpen('import')} className={secondaryButton}>Importar planilha</button>
-            <button type="button" onClick={() => setOpen('delete')} className={secondaryButton}><span className="text-red-700">Excluir planilha</span></button>
+            <ActionButton icon="trash" danger={true} onClick={() => setOpen('delete')}>Excluir planilha</ActionButton>
+            <ActionButton icon="upload" onClick={() => setOpen('import')}>Importar planilha</ActionButton>
 
             {open === 'import' && (
                 <FormModal setShow={() => setOpen(null)}>

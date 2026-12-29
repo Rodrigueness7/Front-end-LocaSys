@@ -1,10 +1,8 @@
 'use client'
 
-import { Card, ListPage, primaryButton } from "@/components/listPage"
+import { Card, ListPage, NewLink } from "@/components/listPage"
 import Table from "@/components/table"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import usePermission from "@/components/usePermission"
 
 const columns = [
     { key: 'Perfil', isStrong: true },
@@ -13,26 +11,12 @@ const columns = [
 ]
 
 export default function Profile({tableProfile}) {
-      const router = useRouter()
-      const [permission, setPermission] = useState([])
-
-   
-    
-        useEffect(() => {
-            let data = localStorage.getItem('permission')
-            if(!data) {
-            return router.push('/login')
-        }
-            let number = data.split(',').map(number => number)
-            setPermission(number)
-        }, [router])
-
-        
+    const permission = usePermission()
 
     return (
-        <ListPage title="Perfis" actions={permission.find(number => number == '16') && (<Link href={'../profile/registerProfile'} className={primaryButton}>Novo perfil</Link>)}>
+        <ListPage title="Perfis" actions={permission.includes(16) && (<NewLink href="/profile/registerProfile">Novo perfil</NewLink>)}>
             <Card>
-                <Table columns={columns} data={tableProfile} href={permission.find(number => number == '17') && './profile/updateProfile'}></Table>
+                <Table columns={columns} data={tableProfile} href={permission.includes(17) && './profile/updateProfile'}></Table>
             </Card>
         </ListPage>
     )

@@ -1,5 +1,5 @@
 'use client'
-import { Card, FilterInput, FilterSelect, Filters, ListPage, primaryButton } from "@/components/listPage";
+import { ActionButton, Card, FilterInput, FilterSelect, Filters, ListPage } from "@/components/listPage";
 import Table from "@/components/table";
 import orderData from "@/utils/orderData";
 import { useRouter } from "next/navigation";
@@ -162,7 +162,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
     }
 
     return (
-        <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><button type="button" className={primaryButton} onClick={generation}>Gerar relatório</button></>}>
+        <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><ActionButton icon="report" primary={true} onClick={generation}>Relatório</ActionButton></>}>
             {lastPeriods.length > 0 && (
                 <section className="mb-3 flex flex-wrap items-center gap-3">
                     <h2 className="text-sm font-bold text-gray-700">Última planilha<br></br>importada</h2>
@@ -191,10 +191,10 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
             )}
             <Card>
                 <Filters onSubmit={handleSearch}>
+                    <FilterSelect label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></FilterSelect>
                     <FilterInput label={'Data inicial'} type={'date'} name={'initPeriod'} value={initPeriod} onchange={changeInitPeriod} required={true}></FilterInput>
                     <FilterInput label={'Data final'} type={'date'} name={'finshPeriod'} value={finishPeriod} onchange={changeFinishPeriod} required={true}></FilterInput>
-                    <FilterSelect label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></FilterSelect>
-                    <label className="flex items-center gap-2 h-11 text-[15px]"><input type="checkbox" className="w-[18px] h-[18px]" checked={isCheked} onChange={handleCheckboxChange}></input>Buscar por matriz</label>
+                    <label className="flex items-center gap-2 h-11 text-[15px]"><input type="checkbox" className="w-[18px] h-[18px] accent-indigo-600" checked={isCheked} onChange={handleCheckboxChange}></input>Buscar por matriz</label>
                 </Filters>
                 {reports ? (
                     <>

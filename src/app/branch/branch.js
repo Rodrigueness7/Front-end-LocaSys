@@ -1,11 +1,10 @@
 'use client'
 
 import ImportBadge from "@/components/importBadge"
-import { Card, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
+import { ActionButton, Card, ListPage, NewLink } from "@/components/listPage"
 import Table from "@/components/table"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import usePermission from "@/components/usePermission"
+import { useMemo } from "react"
 
 const columns = [
     { key: 'Código Filial', label: 'Código' },
@@ -30,19 +29,7 @@ export default function Branch({ tableBranch }) {
         const { sectors, equipments, lastImport } = tableBranch[index]
         return { ...row, ['Setores']: sectors, ['Equipamentos']: equipments, ['Última planilha']: lastImport?.status, ['Até']: lastImport?.until, isMissing: lastImport?.isMissing }
     }), [data, tableBranch])
-    const router = useRouter()
-    const [permission, setPermission] = useState([])
-
-         useEffect(() => {
-             let data = localStorage.getItem('permission')
-             if (!data) {
-                return router.push('/login')
-             }
-             let number = data.split(',').map(number => number)
-             setPermission(number)
-             
-         }, [router])
-
+    const permission = usePermission()
 
      const generation = async () => {
             sessionStorage.setItem('dataBranch', JSON.stringify(data))
@@ -50,9 +37,9 @@ export default function Branch({ tableBranch }) {
      }
 
     return (
-        <ListPage title="Filiais" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>{permission.find(number => number == '7') && (<Link href={'../branch/registerBranch'} className={primaryButton}>Nova filial</Link>)}</>}>
+        <ListPage title="Filiais" actions={<><ActionButton icon="report" onClick={generation}>Relatório</ActionButton>{permission.includes(7) && (<NewLink href="/branch/registerBranch">Nova filial</NewLink>)}</>}>
             <Card>
-                <Table columns={columns} data={rows} id={'idBranch'} href={permission.find(number => number == '8') && './branch/updateBranch'}></Table>
+                <Table columns={columns} data={rows} id={'idBranch'} href={permission.includes(8) && './branch/updateBranch'}></Table>
             </Card>
         </ListPage>
     )

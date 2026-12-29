@@ -1,18 +1,20 @@
 'use client'
 
+import Icon from "@/components/icon"
 import FormModal from "@/components/formModal"
 import InputSelect from "@/components/InputSelect"
 import MessageModal from "@/components/messageModal"
-import { Card, FilterInput, FilterSelect, Filters, ListPage, primaryButton, secondaryButton } from "@/components/listPage"
+import FilterBar from "@/components/filterBar"
+import { ActionButton, Card, ListPage, NewLink } from "@/components/listPage"
 import situationColors from "@/components/situationColors"
 import Table from "@/components/table"
+import useFilters from "@/components/useFilters"
+import usePermission from "@/components/usePermission"
 import fetchData from "@/utils/fetchData"
 import updateData from "@/utils/updateData"
 import { enabledChoice, equipmentLabel, selectedRows, transferData } from "@/utils/batchTransfer"
 import { findSector, sectorsOfUser, usersInSector } from "@/utils/userSectors"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import {useCallback, useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { FaCheckCircle, FaTimesCircle } from "react-icons/fa"
 
 const columns = [
@@ -26,6 +28,10 @@ const columns = [
     { key: 'Valor', isMoney: true }
 ]
 
+const searchFields = ['Código', 'Equipamento', 'Usuario']
+// Só aparecem quando são escolhidos no filtro de situação
+const hiddenSituations = ['Inativo', 'Devolvido']
+
 export default function Equipment({ tableEquipment, token, dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation, initialFilter }) {
 
 
@@ -33,22 +39,22 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
     const types = dataType.map(item => item.typeEquipment)
     const situation = dataSituation.map(item => item.situation)
 
-
-
-    const router = useRouter()
-    const [dataEquipment, setDataEquipment] = useState(() => tableEquipment.filter(item =>
-        (initialFilter.situation ? item['Situação'] === initialFilter.situation : item['Situação'] !== 'Inativo' && item['Situação'] !== 'Devolvido') &&
-        (initialFilter.branch ? item['Filial'] === initialFilter.branch : true) &&
-        (initialFilter.withoutCode ? !item['Código'] : true)
-    ))
-    // Não há campo para esse filtro, então um aviso mostra que ele está ligado
+    const permission = usePermission()
     const [isWithoutCode, setIsWithoutCode] = useState(initialFilter.withoutCode)
-    const [codProd, setCodProd] = useState('')
-    const [equipment, setEquipment] = useState('')
-    const [type, setType] = useState('')
-    const [branch, setBranch] = useState(initialFilter.branch)
-    const [username, setUsername] = useState('')
-    const [permission, setPermission] = useState([])
+    const filters = useFilters(tableEquipment, {
+        searchFields,
+        menuFields: [{ field: 'Tipo' }, { field: 'Filial' }, { field: 'Usuario', name: 'Usuário' }, { field: 'Situação', options: situation }],
+        initial: { Filial: initialFilter.branch ? [initialFilter.branch] : [], ['Situação']: initialFilter.situation ? [initialFilter.situation] : [] }
+    })
+    const hasSituation = filters.selected['Situação']?.length > 0
+
+    const found = useMemo(() => filters.rows.filter(item => !isWithoutCode || !item['Código']), [filters.rows, isWithoutCode])
+    const dataEquipment = useMemo(() => hasSituation ? found : found.filter(item => !hiddenSituations.includes(item['Situação'])), [found, hasSituation])
+    const hiddenCount = found.length - dataEquipment.length
+
+    // Mostra também os inativos e devolvidos que a busca encontrou
+    const showHidden = () => filters.setSelected(prev => ({ ...prev, ['Situação']: situation }))
+
     const [show, setShow] = useState(false)
     const [listUser, setListUser] = useState('')
     const [listSector, setListSector] = useState('')
@@ -58,42 +64,19 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [result, setResult] = useState('')
     const [selectedIds, setSelectedIds] = useState([])
-    const [isOpen, setIsOpen] = useState(false)
-    const [selectedOptions, setSelectedOptions] = useState(initialFilter.situation ? [initialFilter.situation] : [])
     const [enable, setEnable] = useState(false)
     const markedItems = selectedRows(selectedIds, tableEquipment)
     const hiddenItems = markedItems.filter(item => !dataEquipment.includes(item))
    
-    useEffect(() => {
-        let data = localStorage.getItem('permission')
-        if (!data) {
-            return router.push('/login')
-        }
-        let number = data.split(',').map(number => number)
-        setPermission(number)
-
-
-    }, [router])
-
     const handleCheckRow = (rowId) => {
         setSelectedIds((prev) => prev.includes(rowId) ? prev.filter((id) => id !== rowId) : [...prev, rowId])
     }
     
 
-    const handleCheckboxChange = (e) => {
-        const { value, checked } = e.target;
+    const handleCheckAll = (ids, checked) => {
+        setSelectedIds((prev) => checked ? [...new Set([...prev, ...ids])] : prev.filter((id) => !ids.includes(id)))
+    }
 
-        if (checked) {
-            setSelectedOptions((prev) => [...prev, value]);
-        } else {
-            setSelectedOptions((prev) =>
-                prev.filter((option) => option !== value)
-            );
-        }
-    };
-
-
-    
     const generation = async () => {
         sessionStorage.setItem('dataEquipment', JSON.stringify(dataEquipment))
 
@@ -103,118 +86,6 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
         window.open(`/equipment/report`, '_blank')
     }
 
-
-    const filter = () => {
-    return tableEquipment.filter((item) => {
-
-        if (selectedOptions.length === 0) {
-            if (item['Situação'] === 'Inativo' || item['Situação'] === 'Devolvido') {
-                return false;
-            }
-        }
-
-        return (
-            (codProd ? item['Código'] == codProd : true) &&
-            (equipment ? item['Equipamento'] === equipment : true) &&
-            (type ? item['Tipo'] === type : true) &&
-            (branch ? item['Filial'] === branch : true) &&
-            (username ? item['Usuario'] === username : true) &&
-            (selectedOptions.length > 0 
-                ? selectedOptions.includes(item['Situação']) 
-                : true)
-        );
-    });
-};
-
-
-    const getOptions = useCallback((field, ignore = '') => {
-        const dataFilter = tableEquipment.filter((item) =>
-            (codProd && ignore != 'Código' ? item['Código'] == codProd.toString() : true) &&
-            (equipment && ignore != 'Equipamento' ? item['Equipamento'] === equipment : true) &&
-            (type && ignore != 'Tipo' ? item['Tipo'] === type : true) &&
-            (branch && ignore != 'Filial' ? item['Filial'] === branch : true) &&
-            (username && ignore != 'Usuario' ? item['Usuario'] === username : true) &&
-            (selectedOptions.length > 0 && ignore != 'Situação' ? selectedOptions.includes(item['Situação']) : true)
-        );
-        const options = dataFilter.map(item => item[field]);
-        return [...new Set(options)];
-    }, [codProd, equipment, type, branch, username, selectedOptions, tableEquipment]);
-
-
-    const optionsBranch = useMemo(() => getOptions('Filial', 'Filial'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-    const optionsType = useMemo(() => getOptions('Tipo', 'Tipo'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-    const optionsEquipment = useMemo(() => getOptions('Equipamento', 'Equipamento'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-
-    const optionsUsername = useMemo(() => getOptions('Usuario', 'Usuario'), [getOptions]).sort((a, b) => {
-        const nameA = a.toUpperCase();
-        const nameB = b.toUpperCase();
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-    });
-
-
-    const changeCodProd = (e) => {
-        const newValue = e.target.value
-
-        if (/^[0-9]*$/.test(newValue) && newValue.length <= 10) {
-            setCodProd(newValue)
-        }
-    }
-
-    const changeEquipment = (e) => {
-        setEquipment(e.target.value)
-
-    }
-
-
-    const changeType = (e) => {
-        setType(e.target.value)
-
-    }
-
-    const changeBranch = (e) => {
-        setBranch(e.target.value)
-        
-    }
-
-    const changeUsername = (e) => {
-        setUsername(e.target.value)
-       
-    }
 
     const changeListUser = (e) => {
         setListUser(e.target.value)
@@ -247,30 +118,11 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
     }
 
 
-    const searchEquipment = (e) => {
-        e.preventDefault()
-        const rows = filter()
-        setDataEquipment(rows)
-        setIsWithoutCode(false)
-        setIsOpen(false)
-    }
-
     const handleCloseModal = () => {
         setIsModalOpen(false)
         if (result.success) {
             window.location.reload()
         }
-    }
-
-    const handleShow = (e) => {
-        e.preventDefault()
-
-        if (show == false) {
-            setShow(true)
-        } else {
-            setShow(false)
-        }
-
     }
 
     const handleEneble = (e) => {
@@ -371,12 +223,8 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
         }
     }
 
-
-
     return (
-        <ListPage title="Equipamentos" actions={<><button type="button" className={secondaryButton} onClick={generation}>Gerar relatório</button>
-            <button type="button" className={secondaryButton} onClick={handleShow}>Atualizar equipamento</button>
-            {permission.find(number => number == '2') && (<Link href={'../equipment/registerEquipment'} className={primaryButton}>Novo equipamento</Link>)}</>}>
+        <ListPage title="Equipamentos" actions={<><ActionButton icon="report" onClick={generation}>Relatório</ActionButton>{permission.includes(2) && (<NewLink href="/equipment/registerEquipment">Novo equipamento</NewLink>)}</>}>
                 {show == true ? (<FormModal setShow={setShow}>{
                     <div>
                         <p>{markedItems.length === 0 ? 'Não há item marcado' : `Itens que serão alterados: ${markedItems.length}`}</p>
@@ -404,46 +252,23 @@ export default function Equipment({ tableEquipment, token, dataUser, dataUser_se
                     </div>
                 }</FormModal>) : null}
             <Card>
-                <Filters onSubmit={searchEquipment}>
-                    <FilterInput label={'Código'} name={'codProd'} value={codProd} onchange={changeCodProd}></FilterInput>
-                    <FilterSelect label={'Equipamento'} name={'equipment'} datas={optionsEquipment} value={equipment} onchange={changeEquipment}></FilterSelect>
-                    <FilterSelect label={'Tipo'} name={'type'} datas={optionsType} value={type} onchange={changeType}></FilterSelect>
-                    <FilterSelect label={'Filial'} name={'branch'} datas={optionsBranch} value={branch} onchange={changeBranch}></FilterSelect>
-                    <FilterSelect label={'Usuário'} name={'username'} datas={optionsUsername} value={username} onchange={changeUsername}></FilterSelect>
-                    <div>
-                        <span className="block text-sm font-medium text-slate-700">Situação</span>
-                        <div
-                            onClick={() => setIsOpen(!isOpen)}
-                            className="mt-1.5 flex items-center h-11 w-44 px-3 bg-white border border-slate-400 rounded-lg text-[15px] text-slate-900 cursor-pointer truncate"
-                        >
-                            {selectedOptions.length > 0 ? selectedOptions.join(', ') : 'Selecione Situações'}
-                        </div>
-
-                        {isOpen && (
-                            <div className="absolute mt-1 w-56 bg-white border border-gray-300 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
-                                {dataSituation.map((situation, index) => (
-                                    <label key={index} className="flex items-center px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                                        <input type="checkbox" value={situation.situation} checked={selectedOptions.includes(situation.situation)} onChange={handleCheckboxChange} className="mr-2" />
-                                        {situation.situation}
-                                    </label>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </Filters>
-                {isWithoutCode && (
-                    <p className="shrink-0 px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950">Mostrando só os equipamentos sem código. <button type="button" onClick={searchEquipment} className="font-semibold underline">Mostrar todos</button></p>
+                <FilterBar filters={filters} placeholder="Buscar por código, equipamento ou usuário" total={dataEquipment.length} extraChips={isWithoutCode ? [{ label: 'Sem código', onRemove: () => setIsWithoutCode(false) }] : []} onClear={() => setIsWithoutCode(false)}></FilterBar>
+                {hiddenCount > 0 && filters.text.trim() !== '' && (
+                    <p className="shrink-0 px-4 py-2 bg-amber-50 border-b border-tint-border text-[15px] text-amber-900">{`A busca também encontrou ${hiddenCount} entre inativos e devolvidos.`} <button type="button" onClick={showHidden} className="font-semibold underline">Mostrar</button></p>
                 )}
                 {markedItems.length > 0 && (
-                    <div className="shrink-0 flex flex-wrap items-center gap-2 max-h-28 px-4 py-2.5 border-b border-slate-200 overflow-y-auto text-sm">
-                        <span>{`Marcados (${markedItems.length}):`}</span>
-                        {markedItems.map(item => (
-                            <button key={item.id} type="button" title="Desmarcar" onClick={() => handleCheckRow(item.id)} className="px-2 py-1 bg-indigo-100 border border-indigo-300 rounded-md">{`${equipmentLabel(item)} ✕`}</button>
-                        ))}
-                        <button type="button" onClick={() => setSelectedIds([])} className="px-2 py-1 underline">Desmarcar todos</button>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 bg-indigo-50 border-b border-tint-border text-[15px]">
+                        <strong className="shrink-0">{`${markedItems.length} ${markedItems.length === 1 ? 'marcado' : 'marcados'}`}</strong>
+                        <div className="flex-1 min-w-0 max-h-20 overflow-y-auto flex flex-wrap gap-2 text-sm">
+                            {markedItems.map(item => (
+                                <button key={item.id} type="button" title="Desmarcar" onClick={() => handleCheckRow(item.id)} className="h-8 px-2.5 inline-flex items-center gap-1.5 bg-white border border-indigo-200 rounded-full hover:border-indigo-500">{equipmentLabel(item)}<Icon name="close" className="w-3 h-3"></Icon></button>
+                            ))}
+                        </div>
+                        <ActionButton icon="swap" primary={true} className="shrink-0" onClick={() => setShow(true)}>Alterar marcados</ActionButton>
+                        <ActionButton icon="close" className="shrink-0" onClick={() => setSelectedIds([])}>Desmarcar</ActionButton>
                     </div>
                 )}
-                <Table columns={columns} data={dataEquipment} checkedRows={selectedIds} onCheck={handleCheckRow} href={permission.find(number => number == '3') && './equipment/updateEquipment'}></Table>
+                <Table columns={columns} data={dataEquipment} checkedRows={selectedIds} onCheck={handleCheckRow} onCheckAll={handleCheckAll} href={permission.includes(3) && './equipment/updateEquipment'}></Table>
             </Card>
         </ListPage>
     )

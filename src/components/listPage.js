@@ -1,13 +1,23 @@
+import Icon from "@/components/icon"
 import InputForm from "@/components/InputForm"
 import InputSelect from "@/components/InputSelect"
 import Tabs from "@/components/tabs"
+import Link from "next/link"
 
-const button = 'inline-flex items-center h-11 px-4 rounded-lg text-[15px] font-semibold'
+const button = 'inline-flex items-center gap-2 h-11 px-4 rounded-lg text-[15px] font-semibold'
 export const primaryButton = `${button} bg-indigo-600 text-white hover:bg-indigo-700`
 export const secondaryButton = `${button} bg-white border border-slate-300 text-slate-700 hover:bg-slate-50`
 
+const iconClass = 'w-[18px] h-[18px]'
+
+export const ActionButton = ({ icon, primary, danger, className = '', children, ...props }) => (
+    <button type="button" className={`${primary ? primaryButton : secondaryButton} ${danger ? '!text-red-700 !border-red-300 hover:!bg-red-50' : ''} ${className}`} {...props}><Icon name={icon} className={iconClass}></Icon>{children}</button>
+)
+
+export const NewLink = ({ href, children }) => <Link href={href} className={primaryButton}><Icon name="plus" className={iconClass}></Icon>{children}</Link>
+
 const labelClass = 'block text-sm font-medium text-slate-700'
-const inputClass = 'mt-1.5 block h-11 px-3 bg-white border border-slate-400 rounded-lg text-[15px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+const inputClass = 'mt-1.5 block h-11 px-3 bg-white border border-slate-300 rounded-[10px] text-[15px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500'
 
 // Tela de lista: título à esquerda e botões à direita. Ocupa a altura da janela, e quem rola é a tabela.
 // Se a janela for baixa demais, a tela também rola
@@ -32,9 +42,9 @@ export function Card({ children }) {
 
 export function Filters({ onSubmit, children }) {
     return (
-        <form onSubmit={onSubmit} className="shrink-0 flex flex-wrap items-end gap-3 p-4 border-b border-slate-200">
+        <form onSubmit={onSubmit} className="shrink-0 flex flex-wrap items-end gap-3 p-4 border-b border-tint-border">
             {children}
-            <button type="submit" className={primaryButton}>Buscar</button>
+            <ActionButton type="submit" icon="search" primary={true}>Buscar</ActionButton>
         </form>
     )
 }
