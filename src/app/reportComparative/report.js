@@ -10,7 +10,7 @@ import { rentalReport } from "@/utils/rentalReport";
 import { importedPeriods, isNextMissing, lastPeriodByBranch, periodLabel } from "@/utils/importedPeriods";
 import RentalFile from "./rentalFile";
 
-const columns = ['Código', 'Equipamento', 'Valor K&M', 'Valor Esperado', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']
+const columns = ['Código', 'Equipamento', 'Valor Cobrado', 'Valor Esperado', 'Valor', 'Filial', 'Entrada na Planilha', 'Entrada', 'Retorno na Planilha', 'Retorno', 'Usuário', 'Setor']
 const money = (value) => value === '' ? '' : Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function Report({ equipmentHistory, equipmentRental, branch, token }) {
@@ -105,9 +105,9 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
             ['id']: item.id,
             ['Código']: item.codProd,
             ['Equipamento']: item.equipment,
-            ['Valor K&M']: item.valueKm,
-            ['Entrada K&M']: item.entryDateKM,
-            ['Retorno K&M']: item.returnDateKM,
+            ['Valor Cobrado']: item.charged,
+            ['Entrada na Planilha']: item.rentalEntryDate,
+            ['Retorno na Planilha']: item.rentalReturnDate,
             ['Usuário']: item.user,
             ['Retorno']: item.returnDate,
             ['Setor']: item.sector,
@@ -125,7 +125,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
 
     const rows = sortedData.map(item => ({
         ...item,
-        ['Valor K&M']: money(item['Valor K&M']),
+        ['Valor Cobrado']: money(item['Valor Cobrado']),
         ['Valor Esperado']: money(item['Valor Esperado']),
         ['Valor']: money(item['Valor'])
     }))
@@ -134,7 +134,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
     const correctIds = new Set(reports?.equalValue.map(item => item.id))
     const tableRows = rows.map(item => correctIds.has(item.id) ? item : {
         ...item,
-        ['Valor K&M']: <span className="font-bold text-red-700">{item['Valor K&M']}</span>
+        ['Valor Cobrado']: <span className="font-bold text-red-700">{item['Valor Cobrado']}</span>
     })
 
     const generation = () => {
@@ -167,7 +167,7 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
                 </section>
             )}
             <div className="ml-8 mb-6 flex flex-wrap justify-between items-center gap-4">
-                <h1 className="text-2xl font-bold text-black">Conferência da cobrança K&M</h1>
+                <h1 className="text-2xl font-bold text-black">Conferência do aluguel</h1>
                 <div className="flex flex-wrap gap-3">
                     <RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile>
                     <button type="button" className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>

@@ -24,3 +24,13 @@ export const isNextMissing = (finishPeriod, today = new Date().toLocaleDateStrin
 
 export const periodLabel = ({ initPeriod, finishPeriod }) =>
     [initPeriod, finishPeriod].map(date => date.split('-').reverse().join('/')).join(' a ')
+
+// Período que vem depois do último importado: começa onde ele terminou e dura um mês
+export const nextPeriod = ({ initPeriod, finishPeriod }) => {
+    const [year, month, day] = finishPeriod.split('-').map(Number)
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+    // Fevereiro encurta o período, então o dia de início também conta: 30/01 a 28/02 continua até 30/03
+    const finishDay = Math.min(lastDay, Math.max(day, Number(initPeriod.slice(8, 10))))
+
+    return { initPeriod: finishPeriod, finishPeriod: new Date(Date.UTC(year, month, finishDay)).toISOString().slice(0, 10) }
+}

@@ -28,7 +28,7 @@ test('usa só a planilha do mês pesquisado, e não as importadas antes', () => 
 
     assert.deepEqual(summary(report(rentals, histories, FEV)), [[100, 200], [], [300], []])
     assert.deepEqual(summary(report(rentals, histories, JAN)), [[200, 300], [100], [], []])
-    assert.equal(report(rentals, histories, JAN).divergentValue[0].valueKm, 10)
+    assert.equal(report(rentals, histories, JAN).divergentValue[0].charged, 10)
 })
 
 test('compara com o valor que estava no sistema naquele mês', () => {
@@ -100,10 +100,10 @@ test('prefere a planilha com o período igual; sem ela, a mais recente dentro do
 
 test('no comparativo, quem não tem dados no sistema vem primeiro', () => {
     const data = report([rental(100, 10, JAN), rental(900, 5, JAN)], [history(100, 12)], JAN)
-    assert.deepEqual(data.comparative.map(row => [row.codProd, row.valueKm, row.value]), [[900, 5, ''], [100, 10, 12]])
+    assert.deepEqual(data.comparative.map(row => [row.codProd, row.charged, row.value]), [[900, 5, ''], [100, 10, 12]])
 })
 
-test('compara com o valor proporcional de quem entrou ou saiu no mês, como na planilha da K&M', () => {
+test('compara com o valor proporcional de quem entrou ou saiu no mês, como na planilha da locadora', () => {
     const ABR = { initPeriod: '2026-03-30', finishPeriod: '2026-04-30' }
     const returned = (date) => ({ returnDate: `${date}T00:00:00.000Z`, createdAt: '2026-04-08T15:00:00.000Z' })
     const entered = (date) => ({ entryDate: `${date}T00:00:00.000Z` })
@@ -119,7 +119,7 @@ test('compara com o valor proporcional de quem entrou ou saiu no mês, como na p
 
     assert.deepEqual(data.equalValue.map(row => [row.codProd, row.expected]), [[128330, 8.74], [128343, 33.5], [68342, -0.73], [129017, 43.7]])
     // Entrou no dia 7 e foi cobrado o mês cheio
-    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.valueKm, row.expected]), [[500, 43.7, 33.5]])
+    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.charged, row.expected]), [[500, 43.7, 33.5]])
 })
 
 test('confere o crédito de quem foi devolvido antes do período', () => {
@@ -143,7 +143,7 @@ test('devolvido antes do período e ainda cobrado aparece como cobrança errada,
     ]
     const data = report([rental(600, 60, FEV), rental(100, 10, FEV), rental(900, 5, FEV)], histories, FEV)
 
-    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.valueKm, row.expected, row.returnDate]), [[600, 60, 0, '20/01/2026']])
+    assert.deepEqual(data.divergentValue.map(row => [row.codProd, row.charged, row.expected, row.returnDate]), [[600, 60, 0, '20/01/2026']])
     // Toda linha da planilha está em um, e só um, dos três resultados
     assert.equal(data.comparative.length, data.equalValue.length + data.divergentValue.length + data.divergentRental.length)
 })

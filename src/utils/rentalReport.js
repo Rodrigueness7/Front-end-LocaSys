@@ -48,7 +48,7 @@ export const rentalOfPeriod = (equipmentRental, { initPeriod, finishPeriod, isSe
     return inPeriod.filter(item => key(item) === chosen[item['Branch'].branch])
 }
 
-// Dias que a K&M cobra: mês de 30 dias que termina no fim da planilha, sem contar o dia da entrada nem o da devolução.
+// Dias que a locadora cobra: mês de 30 dias que termina no fim da planilha, sem contar o dia da entrada nem o da devolução.
 // Devolução feita depois de o mês anterior já ter sido cobrado dá um número negativo, que é o crédito
 export const chargedDays = ({ entryDate, returnDate }, finishPeriod) => {
     const afterEntry = Math.min(MONTH_DAYS, daysBetween(entryDate, finishPeriod))
@@ -65,13 +65,13 @@ const toRow = (id, rental, local, expected = '') => ({
     id,
     codProd: rental?.codProd ?? local['Equipment'].codProd,
     equipment: rental?.description ?? local['Equipment'].equipment,
-    valueKm: rental?.value ?? '',
+    charged: rental?.value ?? '',
     value: local?.value ?? '',
     expected,
     branch: local?.['Branch'].branch ?? '',
-    entryDateKM: formatDate(rental?.init),
+    rentalEntryDate: formatDate(rental?.init),
     entryDate: formatDate(local?.entryDate),
-    returnDateKM: formatDate(rental?.finish),
+    rentalReturnDate: formatDate(rental?.finish),
     returnDate: formatDate(local?.returnDate),
     user: local?.['User']?.username ?? '',
     sector: local?.['Sector']?.sector ?? ''
