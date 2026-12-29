@@ -8,7 +8,7 @@ const formatDate = (date) => date ? day(date).split('-').reverse().join('/') : '
 const localDay = (date) => new Date(date).toLocaleDateString('en-CA')
 
 // Dia em que cada registro do histórico passou a valer, mesmo que tenha sido digitado depois
-const effectiveDay = (item, previous) => {
+export const effectiveDay = (item, previous) => {
     if (!previous) return day(item.entryDate)
     if (item.returnDate) return day(item.returnDate)
 

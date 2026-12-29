@@ -36,8 +36,8 @@ export function ListPage({ title, actions, children }) {
 
 // Cartão branco com os filtros em cima e a tabela embaixo.
 // Lista com mais de 5 linhas encolhe para caber na janela (até 28rem) e rola por dentro; lista curta mostra tudo
-export function Card({ children }) {
-    return <section className="min-w-0 min-h-fit [&:has(tbody>tr:nth-child(6))]:min-h-[28rem] flex flex-col bg-white border border-tint-border rounded-xl shadow-sm">{children}</section>
+export function Card({ className = '', children }) {
+    return <section className={`min-w-0 min-h-fit [&:has(tbody>tr:nth-child(6))]:min-h-[28rem] flex flex-col bg-white border border-tint-border rounded-xl shadow-sm ${className}`}>{children}</section>
 }
 
 export function Filters({ onSubmit, children }) {
