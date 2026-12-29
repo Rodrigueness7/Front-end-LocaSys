@@ -25,10 +25,8 @@ export default async function PageEquipment() {
     const equipment = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipment`, token)
    
     
-    let data = equipment.map(itens => {
-
-        if(itens.deletedAt == null) {
-            let result = {
+    let data = equipment.filter(itens => itens.deletedAt == null).map(itens => {
+        let result = {
             id: itens.idEquipment,
             ['Código']: itens.codProd,
             ['Equipamento']: itens.equipment,
@@ -46,9 +44,6 @@ export default async function PageEquipment() {
             result['Valor'] = itens.value
         }
         return result
-            
-        }
-       
     })
 
     const lastItem = data[data.length - 1]
