@@ -3,6 +3,7 @@
 import Icon from "@/components/icon"
 import { visibleItems } from "@/components/menuItems"
 import usePermission from "@/components/usePermission"
+import clearSession from "@/utils/clearSession"
 import Link from "next/link"
 import { redirect, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -22,8 +23,7 @@ export default function Menu({ dataBranch }) {
     }
 
     const handleExit = () => {
-        document.cookie = 'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT;'
-        localStorage.clear()
+        clearSession()
         router.push('/login')
     }
 

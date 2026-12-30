@@ -1,14 +1,12 @@
 'use client'
 
 import Icon from "@/components/icon"
-import { setCookie } from "cookies-next"
-import { jwtDecode } from "jwt-decode"
+import clearSession from "@/utils/clearSession"
+import { readSession } from "@/utils/session"
+import { getCookie, setCookie } from "cookies-next"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import LoginField from "./loginField"
-
-// Tempo até o sistema pedir o login de novo, em milissegundos
-const SESSION_TIME = 8600000
 
 const features = [
     { icon: 'equipment', name: 'Equipamentos', text: 'Onde está cada um e com quem.' },
@@ -45,6 +43,11 @@ export default function Login() {
     const [error, setError] = useState('')
     const [isEntering, setIsEntering] = useState(false)
 
+    // Quem chegou aqui sem login não pode encontrar os dados de quem usou antes
+    useEffect(() => {
+        if (!getCookie('token')) clearSession()
+    }, [])
+
     const submit = async (e) => {
         e.preventDefault()
         if (isEntering) return
@@ -57,16 +60,13 @@ export default function Login() {
             return setIsEntering(false)
         }
 
-        const { user, permission } = jwtDecode(answer.token)
-        setCookie('token', answer.token, { maxAge: SESSION_TIME })
+        const { user, permission, exp } = readSession(answer.token)
+        clearSession()
+        // O acesso sai do navegador junto com a validade dele na API
+        setCookie('token', answer.token, { expires: new Date(exp * 1000), sameSite: 'lax' })
         localStorage.setItem('username', user)
         localStorage.setItem('permission', permission)
         router.push('/')
-
-        setTimeout(() => {
-            localStorage.clear()
-            router.push('/login')
-        }, SESSION_TIME)
     }
 
     return (

@@ -16,7 +16,7 @@ export default async function updateData(url, data, token, result) {
             } else if (res.successMessageObs) {
                 result({ success: res.successMessageObs })
             } else {
-                result({ error: res.errorMessage })
+                result({ error: res.errorMessage ?? res.message })
             }
 
         }

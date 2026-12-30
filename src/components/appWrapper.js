@@ -2,6 +2,7 @@
 
 
 import Menu from "@/components/menu";
+import useSession from "@/components/useSession";
 import fetchData from "@/utils/fetchData";
 import { usePathname } from "next/navigation";
 import { getCookie } from "cookies-next";
@@ -10,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 export default function AppWrapper({ children }) {
 
     const pathname = usePathname();
+    useSession();
     const hideMenuRoutes = useMemo(() => {
         return ['/login', '/reportComparative/pdf', '/equipment/report', '/branch/report', '/sector/report', '/supplier/report', '/users/report'];
     }, [])

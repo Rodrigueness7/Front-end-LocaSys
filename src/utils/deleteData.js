@@ -12,7 +12,7 @@ export default async function deleteData(url, token, result) {
             if (res.successMessage) {
                 result({ success: res.successMessage })
             } else {
-                result({ error: res.errorMessage })
+                result({ error: res.errorMessage ?? res.message })
             }
         }
     )

@@ -14,7 +14,7 @@ export default async function addData(url, data, token, result) {
             if (res.successMessage) {
                 result({ success: res.successMessage })
             } else {
-                result({ error: res.errorMessage })
+                result({ error: res.errorMessage ?? res.message })
             } 
         }
     )

@@ -9,6 +9,7 @@ const errors = {
     'Exist equipment registered in this type': 'Há equipamentos com este tipo, então ele não pode ser alterado',
     'Exist equipments in the sectors': 'Há equipamentos neste setor, então ele não pode ser alterado',
     'Exist user registered in this profile': 'Há usuários com este perfil, então o nome não pode ser alterado',
+    'Invalid or expired token': 'Seu login venceu. Entre de novo para continuar',
     'Password do not match': 'A senha e a confirmação estão diferentes',
     'Our password must be at least 8 characters': 'A senha precisa ter pelo menos 8 caracteres',
     'Your password must contain at least one letter.': 'A senha precisa ter pelo menos uma letra',
