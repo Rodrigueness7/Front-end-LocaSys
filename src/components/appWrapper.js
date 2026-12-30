@@ -11,11 +11,10 @@ export default function AppWrapper({ children }) {
 
     const pathname = usePathname();
     const hideMenuRoutes = useMemo(() => {
-        return ["/login", '/reportComparative/comparativeEquipment', '/reportComparative/comparativeValue', '/reportComparative/divergentEquipment' ,'/equipment/report', '/branch/report', '/sector/report', '/supplier/report', '/users/report', '/reportComparative/divergentValue'];
+        return ['/login', '/reportComparative/pdf', '/equipment/report', '/branch/report', '/sector/report', '/supplier/report', '/users/report'];
     }, [])
     const token = getCookie("token");
     const [branch, setBranch] = useState([]);
-    const [equipmentRental, setEquipmentRental] = useState([])
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -33,18 +32,7 @@ export default function AppWrapper({ children }) {
                 }
             }
 
-            async function fetchEquipmentRental() {
-                try {
-                   const data = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipmentRental`, token);
-                   setEquipmentRental(Array.isArray(data) ? data : [])
-                } catch (error) {
-                    console.error("Erro ao buscar branches:", error);
-                }
-            }
-
             fetchBranches();
-            fetchEquipmentRental()
-
         }
     }, [pathname, hideMenuRoutes, token, isClient]);
 
@@ -52,7 +40,7 @@ export default function AppWrapper({ children }) {
     
     return (
         <div className="flex">
-            {!shouldHideMenu && <Menu token={token} dataBranch={branch} dataEquipmentRental={equipmentRental} />}
+            {!shouldHideMenu && <Menu dataBranch={branch} />}
             {children}
         </div> 
     )

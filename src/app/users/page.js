@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import fetchData from '../../utils/fetchData'
 import Users from './users'
 import { jwtDecode } from 'jwt-decode'
+import { sectorLabel } from '@/utils/userSectors'
 
 
 export default async function PageUsers() {
@@ -21,30 +22,42 @@ export default async function PageUsers() {
         redirect('/')
     }
 
-    const DataUsers = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
+    const dataUsers = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
+    const dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
+    const dataUser_sectors = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
     
-    if(DataUsers.message) {
+    
+    if(dataUsers.message) {
         redirect('/login')
     }
 
-    let data = DataUsers.map(itens => (
-        {
-            id: itens.idUser,
-            Nome: itens.firstName,
-            Sobrenome: itens.lastName,
-            CPF: itens.cpf,
-            Usuario: itens.username,
-            Email: itens.email,
-            Setor: itens['Sector'].sector,
-            Perfil: itens['Profile'].profile,
-        }
-    )
-    )
 
-    let attribute = Object.keys(data[0])
+    const sectors = Array.isArray(dataSector) ? dataSector : []
+    const data = dataUsers.flatMap(user => {
+    const userSectors = dataUser_sectors.filter(
+        sector => sector.idUser === user.idUser
+    );
+   
+    // Usuário sem setor também aparece, para poder ser corrigido na edição
+    return (userSectors.length > 0 ? userSectors : [{}]).map((userSector, index) => ({
+        index: index,
+        id: user.idUser + '-' + index,
+        Nome: user.firstName,
+        Sobrenome: user.lastName,
+        CPF: user.cpf,
+        Usuario: user.username,
+        Email: user.email,
+        Setor: sectorLabel(sectors, userSector.idSector, userSector.Sector?.sector),
+        Perfil: user.Profile?.profile ?? '',
+    }));
+});
+
+
+  
+
 
 
     return (
-        <Users tableUsers={data} attribute={attribute} ></Users>
+        <Users tableUsers={data}></Users>
     )
 }

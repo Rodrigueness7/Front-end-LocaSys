@@ -5,7 +5,7 @@ import Equipment from './equipment'
 import { jwtDecode } from 'jwt-decode'
 
 
-export default async function PageEquipment() {
+export default async function PageEquipment({ searchParams }) {
 
     const cookieStore = cookies()
     const token = (await cookieStore).get('token')?.value
@@ -25,10 +25,8 @@ export default async function PageEquipment() {
     const equipment = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipment`, token)
    
     
-    let data = equipment.map(itens => {
-
-        if(itens.deletedAt == null) {
-            let result = {
+    let data = equipment.filter(itens => itens.deletedAt == null).map(itens => {
+        let result = {
             id: itens.idEquipment,
             ['Código']: itens.codProd,
             ['Equipamento']: itens.equipment,
@@ -46,17 +44,10 @@ export default async function PageEquipment() {
             result['Valor'] = itens.value
         }
         return result
-            
-        }
-       
     })
 
-    const lastItem = data[data.length - 1]
-    let defaultAtrribute = ['Código', 'Equipamento', 'Tipo', 'Data Entrada', 'Data Retorno', 'Usuario', 'Situação', 'Filial', 'Setor', 'Fornecedor', 'Valor']
-    let attribute = lastItem ?  Object.keys(data[data.length - 1]) : defaultAtrribute;
-
-   
     let dataUser = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
+    let dataUser_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
     let dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
     let dataType = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllTypeEquipment`, token)
     let dataBranch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
@@ -65,7 +56,11 @@ export default async function PageEquipment() {
     
    
     
+    // O painel do início abre a lista já filtrada
+    const { filial = '', situacao = '', semCodigo } = await searchParams
+    const initialFilter = { branch: filial, situation: situacao, withoutCode: semCodigo !== undefined }
+
     return (
-        <Equipment tableEquipment={data} attribute={attribute} token={token} dataUser={dataUser} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
+        <Equipment key={JSON.stringify(initialFilter)} initialFilter={initialFilter} tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
     )
 }

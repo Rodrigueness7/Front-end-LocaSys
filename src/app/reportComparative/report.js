@@ -1,37 +1,41 @@
 'use client'
-import InputForm from "@/components/InputForm";
-import InputSelect from "@/components/InputSelect";
+import { ActionButton, Card, FilterInput, FilterSelect, Filters, ListPage } from "@/components/listPage";
 import Table from "@/components/table";
 import orderData from "@/utils/orderData";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import optionsReport from "@/utils/optionsReport";
+import { useEffect, useMemo, useState } from "react";
+import rentalReportOptions from "@/utils/rentalReportOptions";
+import { rentalReport } from "@/utils/rentalReport";
+import { importedPeriods, isNextMissing, lastPeriodByBranch, periodLabel } from "@/utils/importedPeriods";
+import RentalFile from "./rentalFile";
 
-export default function Report({ equipmentHistory, equipmentRental, branch }) {
+const pdfColumns = ['Código', 'Equipamento', 'Valor Cobrado', 'Valor Esperado', 'Valor', 'Filial', 'Entrada na Planilha', 'Entrada', 'Retorno na Planilha', 'Retorno', 'Usuário', 'Setor']
+const money = (value) => value === '' ? '' : Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export default function Report({ equipmentHistory, equipmentRental, branch, token, initialBranch, initialReport }) {
 
     const listBranch = branch.map(item => item.branch)
     const router = useRouter()
     const [initPeriod, setInitPeriod] = useState('')
     const [finishPeriod, setFinishPeriod] = useState('')
-    const [dataReport, setDataReport] = useState([])
-    const [showTable, setShowTable] = useState(false)
-    const [report, setReport] = useState(optionsReport[0])
+    // Os relatórios da última busca. Fica null até a busca ser feita
+    const [reports, setReports] = useState(null)
+    const [selected, setSelected] = useState(rentalReportOptions.find(option => option.key === initialReport) ?? rentalReportOptions[0])
+    // A tabela acompanha o relatório escolhido, sem precisar buscar de novo
+    const dataReport = reports?.[selected.key] ?? []
     const [branchSelected, setBranchSelected] = useState('')
     const [isCheked, setIsChecked] = useState(false)
     const [sortColumnState, setSortColumnState] = useState('')
     const [sortDirectionState, setSortDirectionState] = useState('asc')
 
 
-    const period = Object.values(equipmentRental.reduce((acc, item) => {
-        const branch = item['Branch'].branch
+    const periods = useMemo(() => importedPeriods(equipmentRental), [equipmentRental])
+    const lastPeriods = lastPeriodByBranch(periods).filter(item => listBranch.includes(item.branch))
 
-        if (!acc[branch] || item.idEquipmentRental > acc[branch].idEquipmentRental) {
-            acc[branch] = item
-        }
-        return acc;
-    }, {})
-    )
-
+    // Depois de importar ou excluir, o resultado da busca anterior não vale mais
+    useEffect(() => {
+        setReports(null)
+    }, [equipmentRental])
 
     if (equipmentRental.message) {
         router.push('/login')
@@ -40,297 +44,80 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
     const changeInitPeriod = (e) => {
         setInitPeriod(e.target.value)
+        setReports(null)
     }
 
     const changeFinishPeriod = (e) => {
         setFinishPeriod(e.target.value)
-    }
-
-    const changeReport = (e) => {
-        setReport(e.target.value)
+        setReports(null)
     }
 
     const changeBranch = (e) => {
         setBranchSelected(e.target.value)
+        setReports(null)
     }
 
     const handleCheckboxChange = (e) => {
         setIsChecked(prev => !prev)
+        setReports(null)
     }
 
 
 
-    const search = (e) => {
+    const search = (filters) => {
+        if (!equipmentRental.some(item => item['Branch'].branch === filters.branch)) {
+            return alert('Não existe relatório para essa Filial')
+        }
+
+        const headquarter = branch.find(item => item.branch === filters.branch).headquarter
+        const data = rentalReport({
+            equipmentRental,
+            equipmentHistory,
+            initPeriod: filters.initPeriod,
+            finishPeriod: filters.finishPeriod,
+            isSelectedPlace: (place) => filters.byHeadquarter ? place.headquarter === headquarter : place.branch === filters.branch
+        })
+
+        if (!data.hasRental) {
+            return alert('Não há dados para esse periodo')
+        }
+
+        setReports(data)
+    }
+
+    const handleSearch = (e) => {
         e.preventDefault()
-
-        const rentalByCodProdValue = new Set(equipmentRental.map(item => `${item.codProd}-${item.value}`))
-        const rentalCodProds = new Set(equipmentRental.map(item => item.codProd));
-
-        const formatDate = (date) => {
-            return new Date(date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
-        }
-
-        const hasBranchSelect = equipmentRental.some(item => item['Branch'].branch === branchSelected)
-
-        if (!hasBranchSelect) {
-            return (
-                alert('Não existe relátorio para essa Filial')
-            )
-
-        }
-
-        if (!hasBranchSelect && isCheked) {
-            return (
-                alert('Selecione uma filial para buscar pela matriz')
-            )
-        }
-
-        const isPeriodValid = (item) => {
-            return item.entryDate <= finishPeriod && (item.returnDate == null || item.returnDate >= initPeriod)
-        }
-
-        const headquarter = hasBranchSelect ? branch.find(item => item.branch == branchSelected).headquarter : ''
-
-        const locationMatch = (items) => {
-            if (isCheked) {
-                return items['Branch'].headquarter === headquarter
-            }
-
-            return items['Branch'].branch === branchSelected
-        }
-
-        const maxIdHistory = Object.values(equipmentHistory.reduce((maxId, item) => {
-            if (item['Equipment'] && item['Equipment'].codProd) {
-                const codProd = item['Equipment'].codProd
-                if (!maxId[codProd] || item.idEquipmentHistory > maxId[codProd].idEquipmentHistory) {
-                    maxId[codProd] = item
-                }
-            }
-            return maxId
-        }, {})
-        )
-
-
-
-        const filterEquipmentHistory = equipmentHistory.filter(item => rentalByCodProdValue.has(`${item['Equipment'].codProd}-${item.value}`) && isPeriodValid(item) && locationMatch(item))
-        const filterEquimentHistoryDiverget = equipmentHistory.filter(item => !rentalCodProds.has(item.Equipment.codProd) && isPeriodValid(item) && locationMatch(item));
-
-
-
-        const equipmentRentalDiverget = equipmentRental.filter(items => !equipmentHistory.some(itens => itens['Equipment'].codProd === items.codProd) && items.initPeriod.slice(0, 10) === initPeriod && items.finishPeriod.slice(0, 10) === finishPeriod && locationMatch(items)).map(item => {
-            return {
-                id: item.idEquipmentRental,
-                codProd: item.codProd,
-                equipment: item.description,
-                valueKm: item.value,
-                value: '',
-                branch: '',
-                entryDateKM: item.init == null ? '' : formatDate(item.init),
-                entryDate: '',
-                returnDateKM: item.finish == null ? '' : formatDate(item.finish),
-                returnDate: '',
-                user: '',
-                sector: ''
-            }
-
-        })
-
-
-        const divergentLocalEquipment = filterEquimentHistoryDiverget.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: '',
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: '',
-                    entryDate: items.entryDate == null ? '' : formatDate(items.entryDate),
-                    returnDateKM: '',
-                    returnDate: items.returnDate == null ? '' : formatDate(items.returnDate),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-                }
-            }
-        })
-
-        const filterDivergentLocalEquipment = divergentLocalEquipment.filter(item => item != undefined)
-
-
-        const comparativeEquipment = equipmentRental.filter(item => item.initPeriod.slice(0, 10) <= finishPeriod && item.finishPeriod.slice(0, 10) >= initPeriod && (item.returnDate == null || item.returnDate >= initPeriod) && locationMatch(item)).map(item => {
-            const equipment = maxIdHistory.find(history => history.Equipment.codProd === item.codProd && (isCheked ? history.Branch.headquarter === headquarter : history.Branch.branch === branchSelected))
-
-            return {
-                id: item.idEquipmentRental,
-                codProd: item.codProd,
-                equipment: item.description,
-                valueKm: item.value,
-                value: equipment?.value ?? '',
-                branch: equipment?.Branch.branch ?? '',
-                entryDateKM: item.init ? formatDate(item.init) : '',
-                entryDate: equipment?.entryDate ? formatDate(equipment.entryDate) : '',
-                returnDateKM: item.finish ? formatDate(item.finish) : '',
-                returnDate: equipment?.returnDate ? formatDate(equipment.returnDate) : '',
-                user: equipment?.User?.username ?? '',
-                sector: equipment?.Sector?.sector ?? ''
-            }
-        })
-            .sort((a, b) => {
-                const hasValueA = a.value != null && a.value !== ''
-                const hasValueB = b.value != null && b.value !== ''
-
-                if (hasValueA && !hasValueB) return 1
-                if (!hasValueA && hasValueB) return -1
-                return 0
-            })
-
-        const comparativeValue = filterEquipmentHistory.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).value,
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).init == null ? '' : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).init).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    entryDate: items.entryDate == null ? '' : new Date(items.entryDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDateKM: equipmentRental.some(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).finish == false ? "" : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value == items.value).finish).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDate: items.returnDate == null ? "" : formatDate(items.returnDate),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-                }
-            }
-        })
-
-        const comparativeValueFiltered = comparativeValue.filter(item => item != undefined)
-
-
-        const filterDivergetValue = equipmentHistory.filter(items => equipmentRental.some(itens => itens.value != items.value && itens.codProd == items['Equipment'].codProd && isPeriodValid(items) && locationMatch(items)))
-
-        const divergetValue = filterDivergetValue.map(items => {
-            let data
-
-            if (maxIdHistory.some(item => item.idEquipmentHistory === items.idEquipmentHistory)) {
-                return data = {
-                    id: items.idEquipmentHistory,
-                    codProd: items['Equipment'].codProd,
-                    equipment: items['Equipment'].equipment,
-                    valueKm: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).value,
-                    value: items.value,
-                    branch: items['Branch'].branch,
-                    entryDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).init == null ? null : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value !== items.value).init).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    entryDate: items.entryDate == null ? '' : new Date(items.entryDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDateKM: equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value != items.value).finish == null ? null : new Date(equipmentRental.find(iten => iten.codProd == items['Equipment'].codProd && iten.value != items.value).finish).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    returnDate: items.returnDate == null ? "" : new Date(items.returnDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-                    user: items['User'] == null ? '' : items['User'].username,
-                    sector: items['Sector'] == null ? '' : items['Sector'].sector
-
-                }
-            }
-        })
-        const divergetValueFiltered = divergetValue.filter(item => item != undefined)
-
-
-        let findInitPeriod = equipmentRental.filter(item => item.initPeriod.slice(0, 10) === initPeriod)
-        let findFinishPeriod = equipmentRental.filter(item => item.finishPeriod.slice(0, 10) === finishPeriod)
-
-
-
-        if (findInitPeriod.length == 0 || findFinishPeriod.length == 0) {
-            return (
-                alert('Não há dados para esse periodo')
-            )
-        }
-
-
-        switch (report) {
-            case optionsReport[0]:
-                setDataReport(comparativeEquipment)
-                setShowTable(true)
-                break;
-
-            case optionsReport[1]:
-                setDataReport(comparativeValueFiltered)
-                setShowTable(true)
-                break;
-
-            case optionsReport[2]:
-                setDataReport(divergetValueFiltered)
-                setShowTable(true)
-                break;
-
-            case optionsReport[3]:
-                setDataReport(filterDivergentLocalEquipment)
-                setShowTable(true)
-                break;
-
-            case optionsReport[4]:
-                setDataReport(equipmentRentalDiverget)
-                setShowTable(true)
-                break;
-
-            default:
-                setDataReport([])
-                setShowTable(false)
-                break;
-        }
-
+        search({ branch: branchSelected, initPeriod, finishPeriod, byHeadquarter: isCheked })
     }
 
-
-    const generation = async (e) => {
-        e.preventDefault()
-        sessionStorage.setItem('equipments', JSON.stringify(dataReport))
-        if (report == optionsReport[0]) {
-            if (dataReport.length <= 0) {
-                return alert('Não existe dados para gerar relatório')
-            }
-            window.open('/reportComparative/comparativeEquipment')
-        } else if (report == optionsReport[1]) {
-            sessionStorage.setItem('comparativeValue', JSON.stringify(dataComparativeValue))
-            if (dataComparativeValue.length <= 0) {
-                return alert('Não existe valores iguais para gerar relatório')
-            }
-            window.open('/reportComparative/comparativeValue')
-        } else if (report == optionsReport[2]) {
-            sessionStorage.setItem('divergetValue', JSON.stringify(dataDivergentValue))
-            if (dataDivergentValue.length <= 0) {
-                return alert('Não existe valores divergente para gerar relatório')
-            }
-            window.open('/reportComparative/divergentValue')
-        } else if (report == optionsReport[3]) {
-            sessionStorage.setItem('divergentEquipment', JSON.stringify(dataDivergentEquipment))
-            if (dataDivergentEquipment.length <= 0) {
-                return alert('Não existe equipamentos divergentes para gerar relatório')
-            }
-            window.open('/reportComparative/divergentEquipment')
-        } else if (report == optionsReport[4]) {
-            sessionStorage.setItem('equipmentRentalDivergent', JSON.stringify(dataDivergentEquipmentRental))
-            if (dataDivergentEquipmentRental.length <= 0) {
-                return alert('Não existe equipamentos divergentes para gerar relatório')
-            }
-            window.open('/reportComparative/equipmentRentalDivergent')
-        }
-
+    // O cartão da filial já preenche os campos e busca a última planilha dela
+    const searchLastPeriod = (item) => {
+        setBranchSelected(item.branch)
+        setInitPeriod(item.initPeriod)
+        setFinishPeriod(item.finishPeriod)
+        setIsChecked(false)
+        search({ ...item, byHeadquarter: false })
     }
+
+    useEffect(() => {
+        const item = lastPeriods.find(period => period.branch === initialBranch)
+        if (item) searchLastPeriod(item)
+        // Só na abertura da tela
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     const formatedData = dataReport.map(item => {
         return {
             ['id']: item.id,
             ['Código']: item.codProd,
             ['Equipamento']: item.equipment,
-            ['Valor K&M']: item.valueKm,
-            ['Entrada K&M']: item.entryDateKM,
-            ['Retorno K&M']: item.returnDateKM,
+            ['Valor Cobrado']: item.charged,
+            ['Entrada na Planilha']: item.rentalEntryDate,
+            ['Retorno na Planilha']: item.rentalReturnDate,
             ['Usuário']: item.user,
             ['Retorno']: item.returnDate,
             ['Setor']: item.sector,
+            ['Valor Esperado']: item.expected,
             ['Valor']: item.value,
             ['Entrada']: item.entryDate,
             ['Filial']: item.branch
@@ -340,47 +127,82 @@ export default function Report({ equipmentHistory, equipmentRental, branch }) {
 
 
 
-    const { sortedData, handleSort, sortColumn, sortDirection } = orderData(formatedData, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
+    const sort = orderData(formatedData, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
 
-    console.log('sortedData', sortedData.length)
+    const rows = sort.sortedData.map(item => ({
+        ...item,
+        ['Valor Cobrado']: money(item['Valor Cobrado']),
+        ['Valor Esperado']: money(item['Valor Esperado']),
+        ['Valor']: money(item['Valor'])
+    }))
+
+    // Destaca em vermelho toda cobrança que não foi confirmada como correta. Item sem custo e fora do sistema não é problema
+    const correctIds = new Set(reports?.equalValue.map(item => item.id))
+    const isWrong = (row) => !correctIds.has(row.id) && (Number(row['Valor Cobrado']) !== 0 || row['Valor Esperado'] !== '')
+    const columns = [
+        { key: 'Código', isStrong: true },
+        'Equipamento',
+        { key: 'Valor Cobrado', isMoney: true, render: row => <span className={isWrong(row) ? 'font-bold text-red-700' : ''}>{money(row['Valor Cobrado'])}</span> },
+        { key: 'Valor Esperado', isMoney: true },
+        { key: 'Valor', isMoney: true },
+        { key: 'Usuário', sub: 'Setor' },
+        'Filial',
+        { key: 'Entrada', sub: 'Retorno', subLabel: 'Retorno: ' },
+        { key: 'Entrada na Planilha', sub: 'Retorno na Planilha', subLabel: 'Retorno: ' }
+    ]
+
+    const generation = () => {
+        if (rows.length === 0) {
+            return alert(reports ? 'Não existe dados para gerar relatório' : 'Busque um período antes de gerar o relatório')
+        }
+
+        const data = rows.map(item => Object.fromEntries(pdfColumns.map(column => [column, item[column]])))
+        sessionStorage.setItem('rentalReport', JSON.stringify({ title: selected.name, data }))
+        window.open('/reportComparative/pdf')
+    }
 
     return (
-        <div className=" bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full">
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 w-full ">
-                <div className="mt-8">
-                    <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-                </div>
-                {period.length > 0 && (
-                    <div className="flex flex-col bg-indigo-400 text-white p-5 rounded-lg">
-                        {period.map(i => (
-                            <div key={i.idEquipmentRental} >{`Última importação Filial ${i['Branch'].branch}: ${new Date(i.initPeriod).toLocaleDateString('pt-br', { timeZone: 'UTC' })} à ${new Date(i.finishPeriod).toLocaleDateString('pt-br', { timeZone: 'UTC' })} `}</div>
-                        ))}
+        <ListPage title="Conferência do aluguel" actions={<><RentalFile token={token} branch={branch} periods={periods} onChange={() => router.refresh()}></RentalFile><ActionButton icon="report" primary={true} onClick={generation}>Relatório</ActionButton></>}>
+            {lastPeriods.length > 0 && (
+                <section className="mb-3 flex flex-wrap items-center gap-3">
+                    <h2 className="text-sm font-bold text-gray-700">Última planilha<br></br>importada</h2>
+                    <div className="flex flex-wrap gap-3">
+                        {lastPeriods.map(item => {
+                            const isMissing = isNextMissing(item.finishPeriod)
+                            return (
+                                <button key={item.idBranch} type="button" title="Buscar essa planilha" onClick={() => searchLastPeriod(item)} className={`flex flex-col items-start px-4 py-1.5 bg-white border rounded-xl text-left hover:border-indigo-500 ${isMissing ? 'border-amber-600' : 'border-gray-300'}`}>
+                                    <span className="flex items-center gap-2 font-bold">{item.branch}<span className={`px-2 py-0.5 rounded text-xs font-bold ${isMissing ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>{isMissing ? 'Falta importar o mês seguinte' : 'Em dia'}</span></span>
+                                    <span className="text-sm">{periodLabel(item)}</span>
+                                </button>
+                            )
+                        })}
                     </div>
-                )}
-            </div>
-            <form className="ml-8 flex relative" onSubmit={search}>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Relatório'} name={'report'} datas={optionsReport} value={report} onchange={changeReport}></InputSelect>
-                <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data inicial'} type={'date'} name={'initPeriod'} value={initPeriod} onchange={changeInitPeriod}></InputForm>
-                <InputForm classNameLabe={'block text-sm font-medium text-gray-700'} classNameInput={"mt-2 block w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Data final'} type={'date'} name={'finshPeriod'} value={finishPeriod} onchange={changeFinishPeriod}></InputForm>
-                <InputSelect classNameLabel={"block text-sm font-medium text-gray-700"} classNameInput={"mt-2 block w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-black"} div={'mb-4 mr-4'} label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></InputSelect>
-                <div className="relative mt-9 ">
-                    <input className="mr-2" type="checkbox" checked={isCheked} onChange={handleCheckboxChange}></input>
-                    <label>Buscar por Matriz</label>
-                </div>
-                <div className="mt-2 ml-4">
-                    <button type="submit" className="w-full mt-6 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 roundedw-full py-2 px-4 bg-indigo-600 text-white font-semibold rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50 ">Buscar</button>
-                </div>
-            </form>
-            {showTable && (
-                <>
-                    <div className="ml-8 flex-1 h-[65%] overflow-x-auto">
-                        <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white sticky top-0 z-10 text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} data={sortedData} attributos={['Código', 'Equipamento', 'Valor K&M', 'Valor', 'Filial', 'Entrada K&M', 'Entrada', 'Retorno K&M', 'Retorno', 'Usuário', 'Setor']} id={'id'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'#'} bt={'...'} sortColumn={sortColumn} sortDirection={sortDirection} handleSort={handleSort}></Table>
-                    </div>
-                    <div className="ml-8 mt-3">{`Total de Equipamentos: ${dataReport.length}`}</div>
-                </>
+                </section>
             )}
-        </div>
-
+            {reports && (
+                <div className="mb-3 grid grid-cols-2 xl:grid-cols-5 gap-3">
+                    {rentalReportOptions.map(option => (
+                        <button key={option.key} type="button" aria-pressed={option.key === selected.key} onClick={() => setSelected(option)} className={`flex items-center gap-3 min-h-14 text-left px-4 py-2 rounded-xl border ${option.key === selected.key ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500'}`}>
+                            <span className="text-2xl font-bold">{reports[option.key].length}</span>
+                            <span className="text-sm leading-tight">{option.name}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+            <Card>
+                <Filters onSubmit={handleSearch}>
+                    <FilterSelect label={'Filial'} name={'branch'} datas={listBranch} value={branchSelected} onchange={changeBranch} required={true}></FilterSelect>
+                    <FilterInput label={'Data inicial'} type={'date'} name={'initPeriod'} value={initPeriod} onchange={changeInitPeriod} required={true}></FilterInput>
+                    <FilterInput label={'Data final'} type={'date'} name={'finshPeriod'} value={finishPeriod} onchange={changeFinishPeriod} required={true}></FilterInput>
+                    <label className="flex items-center gap-2 h-11 text-[15px]"><input type="checkbox" className="w-[18px] h-[18px] accent-indigo-600" checked={isCheked} onChange={handleCheckboxChange}></input>Buscar por matriz</label>
+                </Filters>
+                {reports ? (
+                    <>
+                        <p className="shrink-0 px-4 py-2 bg-indigo-50 border-b border-slate-200 text-[15px] text-indigo-950"><strong>{selected.name}:</strong> {selected.description}</p>
+                        <Table columns={columns} data={formatedData} sort={sort}></Table>
+                    </>
+                ) : (<p className="px-4 py-10 text-center text-slate-600">Escolha o período e a filial e clique em Buscar.</p>)}
+            </Card>
+        </ListPage>
     )
-
 }

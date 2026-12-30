@@ -1,5 +1,0 @@
-
-export default function changeProperty(obj, oldName, newName, key) {
-    obj[newName] = obj[oldName][key]
-    
-}

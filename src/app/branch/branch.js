@@ -1,40 +1,35 @@
 'use client'
 
+import ImportBadge from "@/components/importBadge"
+import { ActionButton, Card, ListPage, NewLink } from "@/components/listPage"
 import Table from "@/components/table"
-import orderData from "@/utils/orderData"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import React, { useEffect, useMemo, useState } from "react"
+import usePermission from "@/components/usePermission"
+import { useMemo } from "react"
+
+const columns = [
+    { key: 'Código Filial', label: 'Código' },
+    { key: 'Filial', sub: 'Razão Social', isStrong: true },
+    'CNPJ',
+    { key: 'Setores', isNumber: true },
+    { key: 'Equipamentos', isNumber: true },
+    { key: 'Última planilha', sub: 'Até', subLabel: 'até ', render: row => row['Última planilha'] && <ImportBadge isMissing={row.isMissing}>{row['Última planilha']}</ImportBadge> }
+]
 
 export default function Branch({ tableBranch }) {
     
-    const data = tableBranch.map((item) => {
-       let dataTable = {
-        idBranch : item.idBranch,
-        ['Código Filial'] : item.uniqueIdentifier,
-        ['Filial'] : item.branch,
-        ['CNPJ'] : item.CNPJ,
-        ['Razão Social'] : item.corporateName
-       }
-       return dataTable
-     })
-    const router = useRouter()
-    const [permission, setPermission] = useState([])
-    const [sortColumnState, setSortColumnState] = useState('')
-    const [sortDirectionState, setSortDirectionState] = useState('asc')
-    const {sortedData, handleSort, sortColumn, sortDirection} = orderData(data, sortColumnState, sortDirectionState, setSortColumnState, setSortDirectionState)
-    const [totalize, setTotalize] = useState(data.length)
-
-         useEffect(() => {
-             let data = localStorage.getItem('permission')
-             if (!data) {
-                return router.push('/login')
-             }
-             let number = data.split(',').map(number => number)
-             setPermission(number)
-             
-         }, [router])
-
+    const data = useMemo(() => tableBranch.map(item => ({
+        idBranch: item.idBranch,
+        ['Código Filial']: item.uniqueIdentifier,
+        ['Filial']: item.branch,
+        ['CNPJ']: item.CNPJ,
+        ['Razão Social']: item.corporateName
+    })), [tableBranch])
+    // Só para a tela. O relatório continua com os dados do cadastro
+    const rows = useMemo(() => data.map((row, index) => {
+        const { sectors, equipments, lastImport } = tableBranch[index]
+        return { ...row, ['Setores']: sectors, ['Equipamentos']: equipments, ['Última planilha']: lastImport?.status, ['Até']: lastImport?.until, isMissing: lastImport?.isMissing }
+    }), [data, tableBranch])
+    const permission = usePermission()
 
      const generation = async () => {
             sessionStorage.setItem('dataBranch', JSON.stringify(data))
@@ -42,18 +37,10 @@ export default function Branch({ tableBranch }) {
      }
 
     return (
-        <div className="bg-gray-100 py-8 overflow-x-auto h-screen px-12 w-full relative">
-            <div className="flex justify-between mb-8 lg:px-8 sm:px-8 xl:w-1/2">
-               {permission.find(number => number == '7') && (
-                 <Link href={'../branch/registerBranch'}><button className='p-2 bg-indigo-500 rounded-lg text-white'>Nova Filial</button></Link>
-               )}
-                <button className='p-2 bg-indigo-500 rounded-lg text-white' onClick={generation}>Gerar Relatório</button>
-            </div>
-            <div className="ml-8 flex-1 h-[78%] overflow-x-auto w-3/5">
-                <Table Table={'table-auto bg-white shadow-md rounded-lg w-full'} TrThead={'bg-gray-800 text-white text-nowrap rounded-lg'} Th={'py-2 px-4 text-left'} TrTbody={'border-b'} Td={'py-2 px-4 text-black text-nowrap'} headers={['Código Filial', 'Filial', 'CNPJ', 'Razão Social']} data={sortedData} attributos={['Código Filial', 'Filial', 'CNPJ', 'Razão Social']} id={'idBranch'} classButton={'p-2 bg-gray-900 rounded-lg text-white'} href={'./branch/updateBranch'} bt={'...'} permission={permission.find(number => number == '8')} handleSort={handleSort} sortColumn={sortColumn} sortDirection={sortDirection}></Table>
-            </div>
-            <div className="ml-8">{`Total de Filial: ${totalize}`}</div>
-        </div>
-
+        <ListPage title="Filiais" actions={<><ActionButton icon="report" onClick={generation}>Relatório</ActionButton>{permission.includes(7) && (<NewLink href="/branch/registerBranch">Nova filial</NewLink>)}</>}>
+            <Card>
+                <Table columns={columns} data={rows} id={'idBranch'} href={permission.includes(8) && './branch/updateBranch'}></Table>
+            </Card>
+        </ListPage>
     )
 }

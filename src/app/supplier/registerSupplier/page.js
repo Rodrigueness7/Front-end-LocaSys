@@ -1,27 +1,20 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import RegisterSupplier from "./RegisterSupplier";
-import { jwtDecode } from "jwt-decode";
-
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { jwtDecode } from "jwt-decode"
+import SupplierForm from "../supplierForm"
 
 export default async function PageRegisterSupplier() {
-
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = (await cookies()).get('token')?.value
 
     if (!token) {
         redirect('/login')
     }
 
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 45)
+    const permission = jwtDecode(token).permission
 
-
-    if(number == undefined) {
+    if (!permission.includes(45)) {
         redirect('/')
     }
 
-    return (
-        <RegisterSupplier token={token}></RegisterSupplier>
-    )
+    return <SupplierForm token={token}></SupplierForm>
 }

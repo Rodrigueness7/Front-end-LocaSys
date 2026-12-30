@@ -1,30 +1,23 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import PageRegisterBranch from "./RegisterBranch";
-import { jwtDecode } from "jwt-decode";
-import fetchData from "@/utils/fetchData";
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { jwtDecode } from "jwt-decode"
+import fetchLists from "@/utils/fetchLists"
+import BranchForm from "../branchForm"
 
-
-export default async function RegisterBranch() {
-
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+export default async function PageRegisterBranch() {
+    const token = (await cookies()).get('token')?.value
 
     if (!token) {
         redirect('/login')
-    } 
+    }
 
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 7)
+    const permission = jwtDecode(token).permission
 
-
-    if(number == undefined) {
+    if (!permission.includes(7)) {
         redirect('/')
     }
 
-     const branch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
+    const [branches] = await fetchLists(['findAllBranch'], token)
 
-    return (
-        <PageRegisterBranch token={token} dataBranch={branch}></PageRegisterBranch>
-    )
+    return <BranchForm branches={branches ?? []} token={token}></BranchForm>
 }

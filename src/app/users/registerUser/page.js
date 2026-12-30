@@ -1,37 +1,26 @@
-
 import { cookies } from "next/headers"
-import { redirect } from 'next/navigation'
-import RegisterUser from "./RegisterUser"
-import fetchData from "../../../utils/fetchData"
+import { redirect } from "next/navigation"
 import { jwtDecode } from "jwt-decode"
+import fetchLists from "@/utils/fetchLists"
+import { countBy } from "@/utils/summary"
+import UserForm from "../userForm"
 
 export default async function PageRegisterUser() {
+    const token = (await cookies()).get('token')?.value
 
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
-    
     if (!token) {
         redirect('/login')
     }
 
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 11)
+    const permission = jwtDecode(token).permission
 
-
-    if(number == undefined) {
+    if (!permission.includes(11)) {
         redirect('/')
     }
 
+    const [sectors, dataProfile, users, profilePermissions] = await fetchLists(['findAllSector', 'findAllProfile', 'findAllUser', 'findAllProfile_permission'], token)
+    const allowedOf = countBy(profilePermissions?.filter(item => item.allow), item => item['Profile']?.profile)
+    const profiles = (dataProfile ?? []).map(item => ({ id: item.idProfile, name: item.profile, permissions: allowedOf(item.profile) })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 
-    const dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
-    const dataProfile = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllProfile`, token)
-    const dataUser = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
-
-    if(dataUser.message) {
-        redirect('/login')
-    }
-
-    return (
-        <RegisterUser dataSector={dataSector} dataProfile={dataProfile} dataUser={dataUser} token={token}></RegisterUser>
-    )
+    return <UserForm users={users ?? []} sectors={sectors ?? []} profiles={profiles} token={token}></UserForm>
 }

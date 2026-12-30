@@ -1,6 +1,8 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import fetchData from "../../utils/fetchData"
+import fetchLists from "../../utils/fetchLists"
+import { countBy, inCirculation } from "../../utils/summary"
 import Supplier from "./supplier"
 import { jwtDecode } from "jwt-decode"
 
@@ -23,6 +25,13 @@ export default async function PageSupplier() {
 
     const dataSupplier = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSupplier`, token)
 
+    if (dataSupplier.message) {
+        redirect('/login')
+    }
+
+    const [equipments] = await fetchLists(['findAllEquipment'], token)
+    const equipmentsOf = countBy(inCirculation(equipments), item => item['Supplier']?.idSupplier)
+
     const formattedData = dataSupplier.map(item => {
         return {
             ['id'] : item.idSupplier,
@@ -34,13 +43,10 @@ export default async function PageSupplier() {
             ['Endereço'] : item.address,
             ['Cep'] : item.zipCode,
             ['Estado'] : item.state,
-            ['Cidade'] : item.city
+            ['Cidade'] : item.city,
+            ['Equipamentos'] : equipmentsOf(item.idSupplier)
         }
     })
-
-    if (dataSupplier.message) {
-        redirect('/login')
-    }
 
     return (
         <Supplier tableSupplier={formattedData}></Supplier>

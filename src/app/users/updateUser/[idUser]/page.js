@@ -1,37 +1,35 @@
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import UpdateUser from "./updateUser"
-import fetchData from "../../../../utils/fetchData"
 import { jwtDecode } from "jwt-decode"
-
-
+import fetchData from "@/utils/fetchData"
+import fetchLists from "@/utils/fetchLists"
+import { countBy } from "@/utils/summary"
+import UserForm from "../../userForm"
 
 export default async function PageUpdateUser({ params }) {
-    const idUser = (await params).idUser
-
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = (await cookies()).get('token')?.value
 
     if (!token) {
         redirect('/login')
     }
 
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 12)
+    const permission = jwtDecode(token).permission
 
-
-    if(number == undefined) {
+    if (!permission.includes(12)) {
         redirect('/')
     }
 
-    const sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
-    const profile = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllProfile`, token)
-    const dataUserId = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findIdUser/${idUser}`, token)
+    const idUser = Number((await params).idUser)
+    const user = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findIdUser/${idUser}`, token)
 
+    if (user.message || user.errorMessage) {
+        redirect('/users')
+    }
 
-    return (
-        <UpdateUser dataUserId={dataUserId} dataSector={sector} dataProfile={profile} idUser={idUser} token={token}></UpdateUser>
+    const [sectors, dataProfile, usersSectors, profilePermissions] = await fetchLists(['findAllSector', 'findAllProfile', 'findAllUser_sector', 'findAllProfile_permission'], token)
+    const allowedOf = countBy(profilePermissions?.filter(item => item.allow), item => item['Profile']?.profile)
+    const profiles = (dataProfile ?? []).map(item => ({ id: item.idProfile, name: item.profile, permissions: allowedOf(item.profile) })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    const idProfile = profiles.find(item => item.name === user['Profile']?.profile)?.id
 
-    )
-
+    return <UserForm user={{ ...user, idProfile }} sectors={sectors ?? []} profiles={profiles} usersSectors={usersSectors ?? []} token={token}></UserForm>
 }
