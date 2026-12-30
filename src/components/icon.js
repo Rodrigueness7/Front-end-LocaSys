@@ -22,6 +22,10 @@ const paths = {
     truck: <><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"></path><circle cx="7" cy="18" r="1.800"></circle><circle cx="17" cy="18" r="1.800"></circle></>,
     shield: <><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></>,
     back: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"></path>,
+    lock: <><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 018 0v3"></path></>,
+    eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></>,
+    eyeOff: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><path d="M4 4l16 16"></path></>,
+    alert: <><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.500v.01"></path></>,
     exit: <path d="M9 4H4v16h5M14 8l4 4-4 4M18 12H9"></path>
 }
 
