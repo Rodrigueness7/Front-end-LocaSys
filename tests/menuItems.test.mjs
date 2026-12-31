@@ -23,3 +23,12 @@ test('marca o item e a aba da tela aberta, inclusive ao criar ou editar', () => 
     assert.deepEqual(active(visibleTabs(all, '/profile')), ['Perfis'])
     assert.deepEqual(visibleTabs(all, '/equipment'), [])
 })
+
+test('Financeiro só com a permissão das planilhas abre a Conferência, e com todas abre o Resumo', () => {
+    const financial = (permission) => visibleItems(permission, '/').find(item => item.name === 'Financeiro')
+    assert.equal(financial([31]).href, '/reportComparative')
+    assert.deepEqual(names(visibleTabs([31], '/reportComparative')), ['Conferência'])
+    assert.equal(financial([1, 5, 27, 31]).href, '/financial/summary')
+    assert.equal(financial([1, 5, 27]), undefined)
+    assert.deepEqual(active(visibleTabs([1, 5, 27, 31], '/financial/costs')), ['Custos'])
+})

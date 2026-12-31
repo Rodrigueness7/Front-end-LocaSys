@@ -37,8 +37,9 @@ function Content({ column, row }) {
 //   sub é um segundo campo, mostrado em letra menor embaixo do principal
 // sort: só para a tela que também precisa dos dados ordenados (resultado de orderData). Sem ele, a tabela ordena sozinha
 // onCheckAll: recebe os ids da página e se é para marcar ou desmarcar
+// total: linha do fim da tabela, com os mesmos campos das outras
 // href: endereço da edição. onEdit: recebe a linha, para editar em uma janela. Sem nenhum dos dois, não há o botão Editar
-export default function Table({ columns, data, id = 'id', index = false, href, onEdit, checkedRows, onCheck, onCheckAll, sort }) {
+export default function Table({ columns, data, id = 'id', index = false, href, onEdit, checkedRows, onCheck, onCheckAll, sort, total }) {
     const [ownColumn, setOwnColumn] = useState('')
     const [ownDirection, setOwnDirection] = useState('asc')
     const ownSort = orderData(data, ownColumn, ownDirection, setOwnColumn, setOwnDirection)
@@ -96,6 +97,15 @@ export default function Table({ columns, data, id = 'id', index = false, href, o
                             </tr>
                         ))}
                     </tbody>
+                    {total && (
+                        <tfoot className="sticky bottom-0 bg-tint-page shadow-[inset_0_1px_0_#cbd5e1]">
+                            <tr className="h-14 font-bold text-slate-900">
+                                {visible.map(column => (
+                                    <td key={column.key} className={`${cell} ${column.isMoney || column.isNumber ? 'text-right tabular-nums' : ''}`}><Content column={column} row={total}></Content></td>
+                                ))}
+                            </tr>
+                        </tfoot>
+                    )}
                 </table>
                 {rows.length === 0 && (<p className="px-4 py-10 text-center text-slate-600">Nenhum registro encontrado.</p>)}
             </div>

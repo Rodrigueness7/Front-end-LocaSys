@@ -17,11 +17,12 @@ export const effectiveDay = (item, previous) => {
     return item.createdAt ? localDay(item.createdAt) : day(item.entryDate)
 }
 
-// Situação de cada equipamento no fim do período: valor, filial, usuário e setor da época
-export const historyAt = (equipmentHistory, finishPeriod) => {
+// Situação de cada equipamento no fim do período: valor, filial, usuário e setor da época.
+// A comparação com a planilha é pelo código, então quem não tem código só entra com withoutCode
+export const historyAt = (equipmentHistory, finishPeriod, { withoutCode = false } = {}) => {
     const byEquipment = {}
     for (const item of equipmentHistory) {
-        if (!item['Equipment']?.codProd) continue
+        if (!item['Equipment'] || (!item['Equipment'].codProd && !withoutCode)) continue
         (byEquipment[item['Equipment'].idEquipment] ??= []).push(item)
     }
 

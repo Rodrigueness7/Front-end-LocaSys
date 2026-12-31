@@ -1,4 +1,4 @@
-// Permissão que cada tela exige. É o único lugar onde isso é definido: o middleware bloqueia por aqui, e o menu mostra por aqui.
+// Permissão que cada tela exige. Uma lista exige todas. É o único lugar onde isso é definido: o middleware bloqueia por aqui, e o menu mostra por aqui.
 // Vale também para o que vem depois do endereço, como /users/updateUser/5. Tela que não estiver na lista fica bloqueada
 const routePermissions = {
     '/equipment': 1,
@@ -15,6 +15,8 @@ const routePermissions = {
     '/profile/updateProfile': 17,
     '/sector': 19,
     '/reportComparative': 31,
+    // Ver equipamentos, valores, histórico e planilhas: os cálculos precisam dos quatro
+    '/financial': [1, 5, 27, 31],
     '/logs': 35,
     '/supplier': 44,
     '/supplier/registerSupplier': 45,
@@ -33,4 +35,4 @@ export const permissionOf = (pathname) => {
     return routePermissions[route]
 }
 
-export const canOpen = (permission, pathname) => openRoutes.includes(pathname) || permission.includes(permissionOf(pathname))
+export const canOpen = (permission, pathname) => openRoutes.includes(pathname) || [permissionOf(pathname)].flat().every(id => permission.includes(id))

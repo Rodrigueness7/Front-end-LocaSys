@@ -13,7 +13,7 @@ export default function AppWrapper({ children }) {
     const pathname = usePathname();
     useSession();
     const hideMenuRoutes = useMemo(() => {
-        return ['/login', '/reportComparative/pdf', '/equipment/report', '/branch/report', '/sector/report', '/supplier/report', '/users/report'];
+        return ['/login', '/reportComparative/pdf', '/financial/pdf', '/equipment/report', '/branch/report', '/sector/report', '/supplier/report', '/users/report'];
     }, [])
     const token = getCookie("token");
     const [branch, setBranch] = useState([]);

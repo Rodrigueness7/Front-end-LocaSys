@@ -32,3 +32,9 @@ test('tela sem regra fica bloqueada, mesmo com endereço parecido', () => {
     assert.equal(canOpen([1, 10], '/telaNova'), false)
     assert.equal(canOpen([10], '/usersNovo'), false)
 })
+
+test('tela com mais de uma permissão exige todas', () => {
+    assert.equal(canOpen([1, 5, 27, 31], '/financial/summary'), true)
+    assert.equal(canOpen([1, 27, 31], '/financial/summary'), false)
+    assert.equal(canOpen([1, 5, 27, 31], '/financial/pdf'), true)
+})

@@ -4,7 +4,14 @@ import { canOpen } from "../utils/routePermissions.js"
 const menuItems = [
     { name: 'Início', icon: 'home', href: '/' },
     { name: 'Equipamentos', icon: 'equipment', href: '/equipment' },
-    { name: 'Conferência do aluguel', icon: 'rental', href: '/reportComparative' },
+    {
+        name: 'Financeiro', icon: 'rental', tabs: [
+            { name: 'Resumo', href: '/financial/summary' },
+            { name: 'Conferência', href: '/reportComparative' },
+            { name: 'Custos', href: '/financial/costs' },
+            { name: 'A contestar', href: '/financial/disputes' }
+        ]
+    },
     {
         name: 'Cadastros', icon: 'folder', tabs: [
             { name: 'Filiais', href: '/branch' },
