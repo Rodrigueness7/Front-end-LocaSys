@@ -1,34 +1,13 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import fetchData from "../../utils/fetchData"
 import fetchLists from "../../utils/fetchLists"
 import { countBy } from "../../utils/summary"
 import Profile from "./profile"
-import { jwtDecode } from "jwt-decode"
-
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageProfile() {
+    const token = await getToken()
 
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
-
-     if (!token) {
-        redirect('/login')
-    }
-
-    let permissionUser = jwtDecode(token).permission
-    const number = permissionUser.find(number => number == 15)
-
-    if(number == undefined) {
-        redirect('/')
-    }
-
-   
-    const dataProfile = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllProfile`, token)
-
-    if(dataProfile.message) {
-       redirect('/login')
-    }
+    const dataProfile = await fetchMainList('findAllProfile', token)
 
     const [users, permissions] = await fetchLists(['findAllUser', 'findAllProfile_permission'], token)
     const usersOf = countBy(users, item => item['Profile']?.idProfile)
@@ -48,6 +27,6 @@ export default async function PageProfile() {
 
     return (
       <Profile tableProfile={formattedDataProfile}></Profile>
-        
+
     )
 }

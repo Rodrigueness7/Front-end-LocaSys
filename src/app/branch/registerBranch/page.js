@@ -1,21 +1,9 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import { jwtDecode } from "jwt-decode"
 import fetchLists from "@/utils/fetchLists"
 import BranchForm from "../branchForm"
+import getToken from "@/utils/getToken"
 
 export default async function PageRegisterBranch() {
-    const token = (await cookies()).get('token')?.value
-
-    if (!token) {
-        redirect('/login')
-    }
-
-    const permission = jwtDecode(token).permission
-
-    if (!permission.includes(7)) {
-        redirect('/')
-    }
+    const token = await getToken()
 
     const [branches] = await fetchLists(['findAllBranch'], token)
 

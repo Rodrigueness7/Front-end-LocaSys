@@ -1,14 +1,24 @@
 import { NextResponse } from "next/server"
+import { canOpen } from "@/utils/routePermissions"
 import { readSession } from "@/utils/session"
 
-// Nenhuma tela abre sem um login válido, nem as de PDF. A permissão de cada tela é conferida na própria página
+// Proteção de todas as telas, inclusive as de PDF: sem login válido vai para o login, e sem permissão vai para o início.
+// Os dados continuam protegidos pela API, que confere a permissão no banco a cada pedido
 export function middleware(request) {
-    if (readSession(request.cookies.get('token')?.value)) return NextResponse.next()
+    const session = readSession(request.cookies.get('token')?.value)
 
-    const response = NextResponse.redirect(new URL('/login', request.url))
-    response.cookies.delete('token')
-    return response
+    if (!session) {
+        const response = NextResponse.redirect(new URL('/login', request.url))
+        response.cookies.delete('token')
+        return response
+    }
+
+    if (!canOpen(session.permission, request.nextUrl.pathname)) {
+        return NextResponse.redirect(new URL('/', request.url))
+    }
+
+    return NextResponse.next()
 }
 
 // Tudo, menos o login e os arquivos do Next
-export const config = { matcher: ['/((?!login|_next/|favicon.ico).*)'] }
+export const config = { matcher: ['/((?!login$|_next/|favicon.ico$).*)'] }

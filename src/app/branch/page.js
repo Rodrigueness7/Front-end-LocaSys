@@ -1,34 +1,14 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import fetchData from "../../utils/fetchData";
 import fetchLists from "../../utils/fetchLists";
 import { countBy, importStatus, inCirculation } from "../../utils/summary";
 import Branch from "./branch";
-import { jwtDecode } from "jwt-decode";
-
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageBranch() {
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = await getToken()
 
-     if (!token) {
-        redirect('/login')
-    }
+    const branch = await fetchMainList('findAllBranch', token)
 
-    const permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 6)
-
-    if(number == undefined) {
-        redirect('/')
-    }
-
-
-    const branch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
-
-    if(branch.message) {
-        redirect('/login')
-    }
-    
     const [sectors, equipments, equipmentRental] = await fetchLists(['findAllSector', 'findAllEquipment', 'findAllEquipmentRental'], token)
     const sectorsOf = countBy(sectors, item => item['Branch'].idBranch)
     const equipmentsOf = countBy(inCirculation(equipments), item => item['Branch'].idBranch)

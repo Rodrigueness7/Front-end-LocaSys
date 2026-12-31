@@ -1,23 +1,12 @@
-import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { jwtDecode } from "jwt-decode"
 import fetchData from "@/utils/fetchData"
 import fetchLists from "@/utils/fetchLists"
 import { countBy, importStatus, inCirculation } from "@/utils/summary"
 import BranchForm from "../../branchForm"
+import getToken from "@/utils/getToken"
 
 export default async function PageUpdateBranch({ params }) {
-    const token = (await cookies()).get('token')?.value
-
-    if (!token) {
-        redirect('/login')
-    }
-
-    const permission = jwtDecode(token).permission
-
-    if (!permission.includes(8)) {
-        redirect('/')
-    }
+    const token = await getToken()
 
     const idBranch = Number((await params).idBranch)
     const branch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findBranch/${idBranch}`, token)

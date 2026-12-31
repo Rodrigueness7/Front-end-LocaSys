@@ -1,37 +1,20 @@
-import fetchData from "@/utils/fetchData";
-import { cookies } from "next/headers";
+import fetchLists from "@/utils/fetchLists"
 import Report from "./report";
-import { jwtDecode } from "jwt-decode";
-import { redirect } from "next/navigation";
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageReport({ searchParams }) {
+    const token = await getToken()
 
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
-
-    if(!token) {
-        redirect('/login')
-    }
-
-    const permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 31)
-
-    if(number == undefined) {
-        redirect('/')
-    }
-
-    const dataEquipmentHistory = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipmentHistory`, token)
-    const dataEquipmentRental = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipmentRental`, token)
-    const dataBranch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
-
+    const equipmentRental = await fetchMainList('findAllEquipmentRental', token)
+    const [equipmentHistory, branch] = (await fetchLists(['findAllEquipmentHistory', 'findAllBranch'], token)).map(list => list ?? [])
 
     // O painel do início abre direto o relatório que tem algo para conferir
     const { filial, relatorio } = await searchParams
 
     return(
-        <Report key={`${filial} ${relatorio}`} initialBranch={filial} initialReport={relatorio} equipmentHistory={dataEquipmentHistory} equipmentRental={dataEquipmentRental} branch={dataBranch} token={token}></Report>
-           
-    )
+        <Report key={`${filial} ${relatorio}`} initialBranch={filial} initialReport={relatorio} equipmentHistory={equipmentHistory} equipmentRental={equipmentRental} branch={branch} token={token}></Report>
 
+    )
 
 }

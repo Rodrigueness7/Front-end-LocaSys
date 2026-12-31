@@ -1,33 +1,13 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import fetchData from "../../utils/fetchData"
 import fetchLists from "../../utils/fetchLists"
 import { countBy, inSituation, totalValue, withCompany } from "../../utils/summary"
-import { jwtDecode } from "jwt-decode"
 import TypeEquipmet from "./typeEquipment"
-
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageTypeEquipment() {
+    const token = await getToken()
 
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
-
-     if (!token) {
-        redirect('/login')
-    }
-
-    let permissionUser = jwtDecode(token).permission
-    const number = permissionUser.find(number => number == 48)
-
-    const dataTypeEquipmet = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllTypeEquipment`, token)
-
-    if(dataTypeEquipmet.message) {
-       redirect('/login')
-    }
-
-    if(number == undefined) {
-        redirect('/')
-    }
+    const dataTypeEquipmet = await fetchMainList('findAllTypeEquipment', token)
 
     const equipments = withCompany((await fetchLists(['findAllEquipment'], token))[0])
     const typeOf = (item) => item['TypeEquipment']?.idTypeEquipment
@@ -51,7 +31,6 @@ export default async function PageTypeEquipment() {
 
     return (
       <TypeEquipmet tableTypeEquipment={formatDataTyeEquipmet} token={token}></TypeEquipmet>
-   
-        
+
     )
 }

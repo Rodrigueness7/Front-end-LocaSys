@@ -1,30 +1,13 @@
-import { redirect } from 'next/navigation'
-import { cookies } from "next/headers"
-import fetchData from '../../utils/fetchData'
 import Equipment from './equipment'
-import { jwtDecode } from 'jwt-decode'
-
+import fetchLists from "@/utils/fetchLists"
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageEquipment({ searchParams }) {
+    const token = await getToken()
 
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const equipment = await fetchMainList('findAllEquipment', token)
 
-    if (!token) {
-        redirect('/login')
-    }
-
-      let permission = jwtDecode(token).permission
-      const number = permission.find(number => number == 1)
-
-
-    if(number == undefined) {
-        redirect('/')
-    }
-
-    const equipment = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllEquipment`, token)
-   
-    
     let data = equipment.filter(itens => itens.deletedAt == null).map(itens => {
         let result = {
             id: itens.idEquipment,
@@ -46,21 +29,16 @@ export default async function PageEquipment({ searchParams }) {
         return result
     })
 
-    let dataUser = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser`, token)
-    let dataUser_sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllUser_sector`, token)
-    let dataSector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
-    let dataType = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllTypeEquipment`, token)
-    let dataBranch = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllBranch`, token)
-    let dataSupplier = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSupplier`, token)
-    let dataSituation = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSituation`, token)
-    
-   
-    
+    // A lista que a pessoa não pode ver fica vazia
+    const [dataUser, dataUser_sector, dataSector, dataType, dataBranch, dataSituation] = (await fetchLists([
+        'findAllUser', 'findAllUser_sector', 'findAllSector', 'findAllTypeEquipment', 'findAllBranch', 'findAllSituation'
+    ], token)).map(list => list ?? [])
+
     // O painel do início abre a lista já filtrada
     const { filial = '', situacao = '', semCodigo } = await searchParams
     const initialFilter = { branch: filial, situation: situacao, withoutCode: semCodigo !== undefined }
 
     return (
-        <Equipment key={JSON.stringify(initialFilter)} initialFilter={initialFilter} tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSupplier={dataSupplier} dataSituation={dataSituation}></Equipment>
+        <Equipment key={JSON.stringify(initialFilter)} initialFilter={initialFilter} tableEquipment={data} token={token} dataUser={dataUser} dataUser_sector={dataUser_sector} dataSector={dataSector} dataType={dataType} dataBranch={dataBranch} dataSituation={dataSituation}></Equipment>
     )
 }

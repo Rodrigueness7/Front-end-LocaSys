@@ -1,26 +1,28 @@
-// permission é a permissão de leitura da tela. Item com tabs abre a primeira aba permitida
+import { canOpen } from "../utils/routePermissions.js"
+
+// A permissão de cada tela está em utils/routePermissions. Item com tabs abre a primeira aba permitida
 const menuItems = [
     { name: 'Início', icon: 'home', href: '/' },
-    { name: 'Equipamentos', icon: 'equipment', href: '/equipment', permission: 1 },
-    { name: 'Conferência do aluguel', icon: 'rental', href: '/reportComparative', permission: 31 },
+    { name: 'Equipamentos', icon: 'equipment', href: '/equipment' },
+    { name: 'Conferência do aluguel', icon: 'rental', href: '/reportComparative' },
     {
         name: 'Cadastros', icon: 'folder', tabs: [
-            { name: 'Filiais', href: '/branch', permission: 6 },
-            { name: 'Setores', href: '/sector', permission: 19 },
-            { name: 'Fornecedores', href: '/supplier', permission: 44 },
-            { name: 'Tipos de equipamento', href: '/typeEquipment', permission: 48 }
+            { name: 'Filiais', href: '/branch' },
+            { name: 'Setores', href: '/sector' },
+            { name: 'Fornecedores', href: '/supplier' },
+            { name: 'Tipos de equipamento', href: '/typeEquipment' }
         ]
     },
     {
         name: 'Usuários', icon: 'users', tabs: [
-            { name: 'Usuários', href: '/users', permission: 10 },
-            { name: 'Perfis', href: '/profile', permission: 15 }
+            { name: 'Usuários', href: '/users' },
+            { name: 'Perfis', href: '/profile' }
         ]
     },
-    { name: 'Log', icon: 'log', href: '/logs', permission: 35 }
+    { name: 'Log', icon: 'log', href: '/logs' }
 ]
 
-const isAllowed = (permission) => (item) => item.permission === undefined || permission.includes(item.permission)
+const isAllowed = (permission) => ({ href }) => canOpen(permission, href)
 
 // As telas de criar e editar ficam dentro do endereço da lista
 const isAt = (pathname) => ({ href }) => pathname === href || (href !== '/' && pathname.startsWith(`${href}/`))

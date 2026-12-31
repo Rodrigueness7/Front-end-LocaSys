@@ -1,22 +1,10 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import { jwtDecode } from "jwt-decode"
 import fetchLists from "@/utils/fetchLists"
 import { countBy } from "@/utils/summary"
 import UserForm from "../userForm"
+import getToken from "@/utils/getToken"
 
 export default async function PageRegisterUser() {
-    const token = (await cookies()).get('token')?.value
-
-    if (!token) {
-        redirect('/login')
-    }
-
-    const permission = jwtDecode(token).permission
-
-    if (!permission.includes(11)) {
-        redirect('/')
-    }
+    const token = await getToken()
 
     const [sectors, dataProfile, users, profilePermissions] = await fetchLists(['findAllSector', 'findAllProfile', 'findAllUser', 'findAllProfile_permission'], token)
     const allowedOf = countBy(profilePermissions?.filter(item => item.allow), item => item['Profile']?.profile)

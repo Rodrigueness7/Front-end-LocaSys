@@ -38,7 +38,7 @@ export default function PageHome({ branch, equipments, equipmentRental, equipmen
     const branches = current ? equipmentsByBranch(current) : []
     const withoutCode = current?.filter(item => !item.codProd).length
 
-    const names = Array.isArray(branch) ? branch.map(item => item.branch) : []
+    const names = (branch ?? []).map(item => item.branch)
     const periods = equipmentRental ? importStatus(equipmentRental).filter(item => names.includes(item.branch)) : []
     const alerts = equipmentRental && equipmentHistory ? rentalAlerts(periods, equipmentRental, equipmentHistory) : []
     const lastLogs = logs ? [...logs].sort((a, b) => b.idLog - a.idLog).slice(0, 4) : []

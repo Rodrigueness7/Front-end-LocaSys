@@ -37,9 +37,6 @@ export default function Report({ equipmentHistory, equipmentRental, branch, toke
         setReports(null)
     }, [equipmentRental])
 
-    if (equipmentRental.message) {
-        router.push('/login')
-    }
 
 
     const changeInitPeriod = (e) => {

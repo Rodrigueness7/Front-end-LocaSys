@@ -1,33 +1,13 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import fetchData from "../../utils/fetchData"
 import fetchLists from "../../utils/fetchLists"
 import { countBy, inCirculation } from "../../utils/summary"
 import Supplier from "./supplier"
-import { jwtDecode } from "jwt-decode"
-
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageSupplier() {
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = await getToken()
 
-       if (!token) {
-        redirect('/login')
-    }
-
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 44)
-
-
-     if(number == undefined) {
-        redirect('/')
-    }
-
-    const dataSupplier = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSupplier`, token)
-
-    if (dataSupplier.message) {
-        redirect('/login')
-    }
+    const dataSupplier = await fetchMainList('findAllSupplier', token)
 
     const [equipments] = await fetchLists(['findAllEquipment'], token)
     const equipmentsOf = countBy(inCirculation(equipments), item => item['Supplier']?.idSupplier)

@@ -1,32 +1,13 @@
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import fetchData from "../../utils/fetchData"
 import fetchLists from "../../utils/fetchLists"
 import { countBy, inCirculation } from "../../utils/summary"
 import Sector from "./sector"
-import { jwtDecode } from "jwt-decode"
-
+import fetchMainList from "@/utils/fetchMainList"
+import getToken from "@/utils/getToken"
 
 export default async function PageSector() {
-    const cookieStore = cookies()
-    const token = (await cookieStore).get('token')?.value
+    const token = await getToken()
 
-    if (!token) {
-        redirect('/login')
-    }
-
-    let permission = jwtDecode(token).permission
-    const number = permission.find(number => number == 19)
-
-    const sector = await fetchData(`http://${process.env.NEXT_PUBLIC_LOCALHOST}:3001/findAllSector`, token)
-
-    if (sector.message) {
-        redirect('/login')
-    }
-
-    if(number == undefined) {
-        redirect('/')
-    }
+    const sector = await fetchMainList('findAllSector', token)
 
     const [equipments, users, usersSectors, branches] = await fetchLists(['findAllEquipment', 'findAllUser', 'findAllUser_sector', 'findAllBranch'], token)
     const equipmentsOf = countBy(inCirculation(equipments), item => item['Sector']?.idSector)
